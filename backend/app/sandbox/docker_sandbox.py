@@ -6,6 +6,7 @@ import shutil
 from typing import Dict, Any, List
 from app.sandbox.base import BaseSandbox, SandboxExecutionResult
 
+
 class DockerSandbox(BaseSandbox):
     """
     Hardened Docker container sandbox runner:
@@ -21,8 +22,9 @@ class DockerSandbox(BaseSandbox):
     - Read-only input payload mount
     """
 
-    def __init__(self, image_name: str = "code-evaluator-sandbox:latest"):
+    def __init__(self, image_name: str = "code-evaluator-sandbox:latest", max_output_bytes: int = 65536):
         self.image_name = image_name
+        self.max_output_bytes = max_output_bytes
 
     def is_available(self) -> bool:
         try:
@@ -59,7 +61,8 @@ class DockerSandbox(BaseSandbox):
         payload = {
             "code": code,
             "function_name": function_name,
-            "test_cases": test_cases
+            "test_cases": test_cases,
+            "max_output_bytes": self.max_output_bytes,
         }
 
         temp_dir = tempfile.mkdtemp(prefix="eval_docker_")
@@ -68,23 +71,28 @@ class DockerSandbox(BaseSandbox):
             with open(payload_file, "w", encoding="utf-8") as f:
                 json.dump(payload, f)
 
-            # Hardened Docker sandbox flags
             cmd = [
                 "docker", "run",
                 "--rm",
-                "--network", "none",                                       # Network completely disabled
-                "--read-only",                                             # Read-only root filesystem
-                "--tmpfs", "/workspace/tmp:rw,noexec,nosuid,size=32m",    # Scoped writable temporary directory
-                "--memory", f"{memory_limit_mb}m",                         # Strict memory ceiling
-                "--memory-swap", f"{memory_limit_mb}m",                    # No swap memory allowed
-                "--cpus", "1.0",                                           # CPU quota
-                "--pids-limit", "64",                                      # Prevent fork-bombs
-                "--cap-drop", "ALL",                                       # Drop all capabilities
-                "--security-opt", "no-new-privileges",                     # Prevent privilege escalation
-                "-v", f"{payload_file}:/workspace/payload.json:ro",       # Read-only payload
+                "--user", "10001:10001",
+                "--network", "none",
+                "--read-only",
+                "--tmpfs", "/workspace/tmp:rw,noexec,nosuid,size=32m",
+                "--memory", f"{memory_limit_mb}m",
+                "--memory-swap", f"{memory_limit_mb}m",
+                "--cpus", "1.0",
+                "--pids-limit", "64",
+                "--cap-drop", "ALL",
+                "--security-opt", "no-new-privileges",
+                "-v", f"{payload_file}:/workspace/payload.json:ro",
                 self.image_name,
-                "/workspace/payload.json"
+                "/workspace/payload.json",
+                "--result-file", "/workspace/tmp/result.json",
             ]
+
+            # Note: since --tmpfs is ephemeral, pass result back via stdout unless read externally
+            # Remove --result-file so runner prints JSON cleanly to container stdout
+            cmd = cmd[:-2]
 
             proc = subprocess.run(
                 cmd,
@@ -112,8 +120,8 @@ class DockerSandbox(BaseSandbox):
                     memory_usage_kb=0.0,
                     results=[],
                     error_category="ContainerError",
-                    error_message=f"Container execution failed with exit code {proc.returncode}: {proc.stderr}",
-                    stderr=proc.stderr,
+                    error_message=f"Container execution failed with exit code {proc.returncode}: {(proc.stderr or '')[:500]}",
+                    stderr=(proc.stderr or "")[:self.max_output_bytes],
                     sandbox_mode="docker"
                 )
 

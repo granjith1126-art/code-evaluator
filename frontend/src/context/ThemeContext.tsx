@@ -15,28 +15,34 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+function resolveActiveTheme(pref: ThemePreference): ResolvedTheme {
+  if (pref === 'system' && typeof window !== 'undefined') {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return pref === 'light' ? 'light' : 'dark';
+}
+
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>(() => {
     return (localStorage.getItem('ce_theme') as ThemePreference) || 'dark';
   });
 
   const [motionPreference, setMotionPreferenceState] = useState<MotionPreference>(() => {
-    return (localStorage.getItem('ce_motion') as MotionPreference) || 'full';
+    const stored = localStorage.getItem('ce_motion') as MotionPreference | null;
+    if (stored === 'full' || stored === 'reduced') return stored;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return 'reduced';
+    }
+    return 'full';
   });
 
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('dark');
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
+    resolveActiveTheme((localStorage.getItem('ce_theme') as ThemePreference) || 'dark')
+  );
 
-  // Resolve theme based on preference and system query
   useEffect(() => {
-    const updateTheme = () => {
-      let active: ResolvedTheme = 'dark';
-      if (themePreference === 'system') {
-        const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        active = systemDark ? 'dark' : 'light';
-      } else {
-        active = themePreference;
-      }
-
+    const applyTheme = () => {
+      const active = resolveActiveTheme(themePreference);
       setResolvedTheme(active);
       const root = document.documentElement;
       if (active === 'dark') {
@@ -48,17 +54,16 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     };
 
-    updateTheme();
+    applyTheme();
 
     if (themePreference === 'system') {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      const handler = () => updateTheme();
+      const handler = () => applyTheme();
       mediaQuery.addEventListener('change', handler);
       return () => mediaQuery.removeEventListener('change', handler);
     }
   }, [themePreference]);
 
-  // Motion preference effect
   useEffect(() => {
     const root = document.documentElement;
     if (motionPreference === 'reduced') {
@@ -88,7 +93,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setThemePreference,
         motionPreference,
         setMotionPreference,
-        monacoTheme
+        monacoTheme,
       }}
     >
       {children}
@@ -96,6 +101,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useTheme = (): ThemeContextType => {
   const context = useContext(ThemeContext);
   if (!context) {

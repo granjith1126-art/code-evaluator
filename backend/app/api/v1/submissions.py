@@ -1,45 +1,52 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from typing import List, Optional
+from typing import Optional
 from app.core.database import get_db
 from app.models.entities import Problem, Submission, TestResult, TestCase
 from app.schemas.submission import SubmissionCreate, SubmissionRead, SubmissionDetail, TestResultPublicRead
 from app.schemas.common import PaginatedResponse
 from app.evaluators.deterministic import deterministic_evaluator
-from app.api.v1.auth import get_current_user_optional
+from app.api.v1.auth import require_mutation_user
 
 router = APIRouter()
+
 
 @router.post("/submissions", response_model=SubmissionDetail, status_code=status.HTTP_201_CREATED)
 def create_and_evaluate_submission(
     submission_in: SubmissionCreate,
     db: Session = Depends(get_db),
-    current_user = Depends(get_current_user_optional)
+    current_user=Depends(require_mutation_user),
 ):
     problem = db.query(Problem).filter(Problem.id == submission_in.problem_id).first()
     if not problem:
         raise HTTPException(status_code=404, detail="Problem not found")
 
-    # Select test cases to execute
-    all_tests = db.query(TestCase).filter(TestCase.problem_id == problem.id).order_by(TestCase.order_index.asc()).all()
+    all_tests = (
+        db.query(TestCase)
+        .filter(TestCase.problem_id == problem.id)
+        .order_by(TestCase.order_index.asc(), TestCase.id.asc())
+        .all()
+    )
     if not all_tests:
         raise HTTPException(status_code=400, detail="Problem has no test cases configured.")
 
     if submission_in.run_only_public:
         test_cases_to_run = [tc for tc in all_tests if not tc.is_hidden]
         if not test_cases_to_run:
-            test_cases_to_run = all_tests[:1]
+            raise HTTPException(
+                status_code=400,
+                detail="This problem has no public test cases. Use 'Submit Solution' to evaluate against the full suite.",
+            )
     else:
         test_cases_to_run = all_tests
 
-    # Prepare payload for deterministic evaluator
     test_case_dicts = [
         {
             "id": tc.id,
             "input_data": tc.input_data,
             "expected_output": tc.expected_output,
             "test_type": tc.test_type,
-            "is_hidden": tc.is_hidden
+            "is_hidden": tc.is_hidden,
         }
         for tc in test_cases_to_run
     ]
@@ -49,7 +56,7 @@ def create_and_evaluate_submission(
         test_cases=test_case_dicts,
         function_name=problem.function_name,
         time_limit_seconds=problem.time_limit_seconds,
-        memory_limit_mb=problem.memory_limit_mb
+        memory_limit_mb=problem.memory_limit_mb,
     )
 
     scores = eval_result["scores"]
@@ -75,12 +82,11 @@ def create_and_evaluate_submission(
         error_message=eval_result["error_message"],
         stdout=eval_result["stdout"],
         stderr=eval_result["stderr"],
-        sandbox_mode=eval_result["sandbox_mode"]
+        sandbox_mode=eval_result["sandbox_mode"],
     )
     db.add(submission)
     db.flush()
 
-    # Save individual test results
     db_results = []
     for tr in eval_result["test_results"]:
         db_tr = TestResult(
@@ -93,7 +99,7 @@ def create_and_evaluate_submission(
             memory_kb=tr.get("memory_kb", 0.0),
             status=tr["status"],
             is_hidden=tr["is_hidden"],
-            error_message=tr.get("error_message")
+            error_message=tr.get("error_message"),
         )
         db.add(db_tr)
         db_results.append(db_tr)
@@ -127,8 +133,9 @@ def create_and_evaluate_submission(
         code=submission.code,
         stdout=submission.stdout,
         stderr=submission.stderr,
-        test_results=safe_results
+        test_results=safe_results,
     )
+
 
 @router.get("/submissions/{submission_id}", response_model=SubmissionDetail)
 def get_submission_detail(submission_id: int, db: Session = Depends(get_db)):
@@ -162,8 +169,9 @@ def get_submission_detail(submission_id: int, db: Session = Depends(get_db)):
         code=submission.code,
         stdout=submission.stdout,
         stderr=submission.stderr,
-        test_results=safe_results
+        test_results=safe_results,
     )
+
 
 @router.get("/submissions", response_model=PaginatedResponse)
 def list_submissions(
@@ -171,7 +179,7 @@ def list_submissions(
     status_filter: Optional[str] = None,
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     query = db.query(Submission)
     if problem_id:
@@ -189,5 +197,5 @@ def list_submissions(
         total=total,
         page=page,
         page_size=page_size,
-        total_pages=total_pages
+        total_pages=total_pages,
     )

@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 from datetime import datetime
+
 
 class BugReport(BaseModel):
     title: str
@@ -9,11 +10,13 @@ class BugReport(BaseModel):
     description: str
     suggestion: str
 
+
 class OptimizationSuggestion(BaseModel):
     category: str
     current_state: str
     improved_state: str
     rationale: str
+
 
 class AIEvaluationRequest(BaseModel):
     submission_id: int
@@ -21,6 +24,8 @@ class AIEvaluationRequest(BaseModel):
     model: Optional[str] = None
     include_bug_analysis: bool = True
     include_optimization: bool = True
+    force_refresh: bool = False
+
 
 class AIEvaluationRead(BaseModel):
     id: int
@@ -42,12 +47,14 @@ class AIEvaluationRead(BaseModel):
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
 
+
 class SolutionComparisonRequest(BaseModel):
     problem_id: int
     submission_a_id: int
     submission_b_id: int
     provider: Optional[str] = None
     model: Optional[str] = None
+
 
 class SolutionComparisonRead(BaseModel):
     id: int
@@ -67,6 +74,7 @@ class SolutionComparisonRead(BaseModel):
     human_override_reason: Optional[str] = None
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
+
 
 class HumanOverrideRequest(BaseModel):
     human_override_preferred: str = Field(..., pattern="^(A|B|tie)$")

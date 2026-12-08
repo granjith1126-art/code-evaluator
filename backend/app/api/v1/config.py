@@ -6,16 +6,19 @@ from app.schemas.analytics import SystemConfigStatus
 
 router = APIRouter()
 
+
 @router.get("/config/status", response_model=SystemConfigStatus)
 def get_system_config_status():
     db_type = "postgresql" if "postgresql" in settings.DATABASE_URL else "sqlite"
-    docker_ok = sandbox_manager.is_docker_available()
+    sandbox_info = sandbox_manager.get_effective_status()
     providers = ai_provider_factory.get_provider_status()
 
     return SystemConfigStatus(
         app_env=settings.APP_ENV,
         database_type=db_type,
-        sandbox_mode="docker" if docker_ok else "subprocess",
-        docker_available=docker_ok,
-        providers=providers
+        sandbox_mode=sandbox_info["sandbox_mode"],
+        docker_available=sandbox_info["docker_available"],
+        isolation_level=sandbox_info["isolation_level"],
+        sandbox_warning=sandbox_info["sandbox_warning"],
+        providers=providers,
     )

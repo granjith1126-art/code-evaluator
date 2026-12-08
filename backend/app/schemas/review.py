@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal
 from datetime import datetime
+
 
 class RubricCreate(BaseModel):
     name: str
@@ -10,15 +11,17 @@ class RubricCreate(BaseModel):
         "efficiency": 0.20,
         "readability": 0.20,
         "maintainability": 0.15,
-        "security": 0.10
+        "security": 0.10,
     }
     description: Optional[str] = None
     is_active: bool = True
+
 
 class RubricRead(RubricCreate):
     id: int
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
+
 
 class HumanReviewCreate(BaseModel):
     submission_id: int
@@ -31,19 +34,21 @@ class HumanReviewCreate(BaseModel):
     failure_category: Optional[str] = None
     rationale: str = Field(..., min_length=10)
     ambiguity_reported: bool = False
-    status: str = "completed"
+    status: Literal["draft", "completed"] = "completed"
+
 
 class HumanReviewUpdate(BaseModel):
-    correctness_score: Optional[float] = None
-    efficiency_score: Optional[float] = None
-    readability_score: Optional[float] = None
-    maintainability_score: Optional[float] = None
-    security_score: Optional[float] = None
+    correctness_score: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    efficiency_score: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    readability_score: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    maintainability_score: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    security_score: Optional[float] = Field(default=None, ge=0.0, le=100.0)
     failure_category: Optional[str] = None
-    rationale: Optional[str] = None
+    rationale: Optional[str] = Field(default=None, min_length=10)
     ambiguity_reported: Optional[bool] = None
-    status: Optional[str] = None
+    status: Optional[Literal["draft", "completed"]] = None
     change_reason: str = Field(..., min_length=5)
+
 
 class ReviewHistoryRead(BaseModel):
     id: int
@@ -54,6 +59,7 @@ class ReviewHistoryRead(BaseModel):
     change_reason: str
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
+
 
 class HumanReviewRead(BaseModel):
     id: int

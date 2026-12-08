@@ -1,30 +1,34 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Editor from '@monaco-editor/react';
-import { 
-  CheckSquare, 
-  Sparkles, 
-  Save
+import {
+  CheckSquare,
+  Sparkles,
+  Save,
+  History,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { Submission, Rubric, HumanReview, AIEvaluation } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { GlassPanel } from '../components/common/GlassPanel';
 import { GlassCard } from '../components/common/GlassCard';
+import { useToast } from '../components/common/Toast';
 
 export const ReviewStudioPage: React.FC = () => {
   const { monacoTheme } = useTheme();
+  const { showToast } = useToast();
   const [searchParams] = useSearchParams();
   const subIdParam = searchParams.get('submission_id');
 
   const [submissions, setSubmissions] = useState<Submission[]>([]);
-  const [selectedSubId, setSelectedSubId] = useState<number | null>(subIdParam ? parseInt(subIdParam) : null);
+  const [selectedSubId, setSelectedSubId] = useState<number | null>(
+    subIdParam ? parseInt(subIdParam, 10) : null
+  );
   const [currentSubmission, setCurrentSubmission] = useState<Submission | null>(null);
   const [rubrics, setRubrics] = useState<Rubric[]>([]);
   const [selectedRubricId, setSelectedRubricId] = useState<number | null>(null);
   const [aiEval, setAiEval] = useState<AIEvaluation | null>(null);
 
-  // Review form state
   const [correctness, setCorrectness] = useState(80);
   const [efficiency, setEfficiency] = useState(75);
   const [readability, setReadability] = useState(85);
@@ -38,31 +42,47 @@ export const ReviewStudioPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    // Load rubrics
-    api.getRubrics().then((r) => {
-      setRubrics(r);
-      if (r.length > 0) setSelectedRubricId(r[0].id);
-    });
+    let active = true;
+    api.getRubrics()
+      .then((r) => {
+        if (!active) return;
+        setRubrics(r);
+        if (r.length > 0) setSelectedRubricId(r[0].id);
+      })
+      .catch(() => {});
 
-    // Load recent submissions for review queue
-    api.getSubmissions({ page_size: 50 }).then((res) => {
-      setSubmissions(res.items);
-      if (!selectedSubId && res.items.length > 0) {
-        setSelectedSubId(res.items[0].id);
-      }
-    });
-  }, []);
-
-  useEffect(() => {
-    if (selectedSubId) {
-      api.getSubmission(selectedSubId).then((sub) => {
-        setCurrentSubmission(sub);
+    api.getSubmissions({ page_size: 50 })
+      .then((res) => {
+        if (!active) return;
+        setSubmissions(res.items);
+        setSelectedSubId((prev) => prev ?? (res.items.length > 0 ? res.items[0].id : null));
+      })
+      .catch((err) => {
+        if (active) showToast({ type: 'error', title: 'Load Failed', message: err.message });
       });
 
-      api.getReviews(selectedSubId).then((res) => {
+    return () => {
+      active = false;
+    };
+  }, [showToast]);
+
+  useEffect(() => {
+    if (!selectedSubId) return;
+    let active = true;
+
+    api.getSubmission(selectedSubId)
+      .then((sub) => {
+        if (active) setCurrentSubmission(sub);
+      })
+      .catch(() => {});
+
+    api.getReviews(selectedSubId)
+      .then((res) => {
+        if (!active) return;
         if (res.items && res.items.length > 0) {
           const rev = res.items[0];
           setExistingReview(rev);
+          if (rev.rubric_id) setSelectedRubricId(rev.rubric_id);
           setCorrectness(rev.correctness_score);
           setEfficiency(rev.efficiency_score);
           setReadability(rev.readability_score);
@@ -74,28 +94,68 @@ export const ReviewStudioPage: React.FC = () => {
         } else {
           setExistingReview(null);
           setRationale('');
+          setFailureCategory('');
+          setAmbiguityReported(false);
           setChangeReason('');
         }
+      })
+      .catch(() => {});
+
+    api.getAIEvaluation(selectedSubId)
+      .then((ai) => {
+        if (active) setAiEval(ai);
+      })
+      .catch(() => {
+        if (active) setAiEval(null);
       });
 
-      api.getAIEvaluation(selectedSubId)
-        .then(setAiEval)
-        .catch(() => setAiEval(null));
-    }
+    return () => {
+      active = false;
+    };
   }, [selectedSubId]);
+
+  const activeRubric = useMemo(
+    () => rubrics.find((r) => r.id === selectedRubricId) || rubrics[0],
+    [rubrics, selectedRubricId]
+  );
+
+  const weightedHumanScore = useMemo(() => {
+    const w = activeRubric?.criteria_weights || {
+      correctness: 0.35,
+      efficiency: 0.2,
+      readability: 0.2,
+      maintainability: 0.15,
+      security: 0.1,
+    };
+    return (
+      Math.round(
+        (correctness * (w.correctness ?? 0.35) +
+          efficiency * (w.efficiency ?? 0.2) +
+          readability * (w.readability ?? 0.2) +
+          maintainability * (w.maintainability ?? 0.15) +
+          security * (w.security ?? 0.1)) *
+          10
+      ) / 10
+    );
+  }, [activeRubric, correctness, efficiency, readability, maintainability, security]);
 
   const handleSaveReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedSubId || saving || !rationale.trim()) return;
-    setSaving(true);
+    if (!selectedSubId || saving) return;
 
+    if (rationale.trim().length < 10) {
+      showToast({ type: 'warning', title: 'Rationale Too Short', message: 'Provide at least 10 characters of written rationale.' });
+      return;
+    }
+
+    if (existingReview && changeReason.trim().length < 5) {
+      showToast({ type: 'warning', title: 'Revision Reason Required', message: 'Provide at least 5 characters explaining the revision.' });
+      return;
+    }
+
+    setSaving(true);
     try {
       if (existingReview) {
-        if (!changeReason.trim()) {
-          alert('Please provide a reason for modifying an existing review.');
-          setSaving(false);
-          return;
-        }
         const updated = await api.updateReview(existingReview.id, {
           correctness_score: correctness,
           efficiency_score: efficiency,
@@ -103,13 +163,13 @@ export const ReviewStudioPage: React.FC = () => {
           maintainability_score: maintainability,
           security_score: security,
           failure_category: failureCategory,
-          rationale: rationale,
+          rationale: rationale.trim(),
           ambiguity_reported: ambiguityReported,
-          change_reason: changeReason
+          change_reason: changeReason.trim(),
         });
         setExistingReview(updated);
         setChangeReason('');
-        alert('Review updated and revision history recorded!');
+        showToast({ type: 'success', title: 'Review Updated', message: 'Revision history preserved.' });
       } else {
         const created = await api.createReview({
           submission_id: selectedSubId,
@@ -120,24 +180,23 @@ export const ReviewStudioPage: React.FC = () => {
           maintainability_score: maintainability,
           security_score: security,
           failure_category: failureCategory || undefined,
-          rationale: rationale,
-          ambiguity_reported: ambiguityReported
+          rationale: rationale.trim(),
+          ambiguity_reported: ambiguityReported,
         });
         setExistingReview(created);
-        alert('Human review saved successfully!');
+        showToast({ type: 'success', title: 'Review Saved', message: `Recorded human review for submission #${selectedSubId}.` });
       }
     } catch (err: any) {
-      alert(`Save failed: ${err.message}`);
+      showToast({ type: 'error', title: 'Save Failed', message: err.message });
     } finally {
       setSaving(false);
     }
   };
 
-  const disagreementDelta = (aiEval && existingReview) ? Math.abs(existingReview.correctness_score - aiEval.correctness_score) : null;
+  const liveCorrectnessDelta = aiEval ? Math.abs(correctness - aiEval.correctness_score) : null;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-in">
-      {/* Header */}
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
           <CheckSquare className="w-7 h-7 text-indigo-500" />
@@ -148,41 +207,48 @@ export const ReviewStudioPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Select Submission Bar */}
       <GlassPanel className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Review Queue:</span>
           <select
+            aria-label="Select submission to review"
             value={selectedSubId || ''}
-            onChange={(e) => setSelectedSubId(parseInt(e.target.value))}
+            onChange={(e) => setSelectedSubId(parseInt(e.target.value, 10))}
             className="bg-slate-100/80 dark:bg-slate-900/80 border border-[var(--border-glass)] rounded-xl px-3 py-1.5 text-sm font-medium text-slate-900 dark:text-white focus:outline-none cursor-pointer"
           >
-            {submissions.map((s) => (
-              <option key={s.id} value={s.id} className="bg-slate-900 text-white">
-                Submission #{s.id} - {s.status} ({s.total_score} pts)
-              </option>
-            ))}
+            {submissions.length === 0 ? (
+              <option value="">No submissions in queue</option>
+            ) : (
+              submissions.map((s) => (
+                <option key={s.id} value={s.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                  Submission #{s.id} - {s.status} ({s.total_score} pts)
+                </option>
+              ))
+            )}
           </select>
         </div>
 
-        {existingReview ? (
-          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-            Reviewed by Human
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-mono text-slate-600 dark:text-slate-300">
+            Weighted Score: <strong className="text-indigo-600 dark:text-indigo-400">{weightedHumanScore}/100</strong>
           </span>
-        ) : (
-          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-            Pending Review
-          </span>
-        )}
+          {existingReview ? (
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+              Reviewed by Human
+            </span>
+          ) : (
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+              Pending Review
+            </span>
+          )}
+        </div>
       </GlassPanel>
 
-      {/* Main Split: Left Code & Evidence, Right Rubric Scoring Form */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left: Code & Execution Evidence (6 Cols) */}
         <div className="lg:col-span-6 space-y-6">
           <GlassPanel className="p-5 space-y-3">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-between">
-              <span>Candidate Solution #{selectedSubId}</span>
+              <span>Candidate Solution #{selectedSubId ?? '—'}</span>
               {currentSubmission && (
                 <span className="text-xs font-mono text-slate-500">
                   Pass Rate: {currentSubmission.pass_rate}% ({currentSubmission.tests_passed}/{currentSubmission.tests_total})
@@ -195,20 +261,19 @@ export const ReviewStudioPage: React.FC = () => {
                 height="100%"
                 language="python"
                 theme={monacoTheme}
-                value={currentSubmission?.code || '# Loading submission code...'}
+                value={currentSubmission?.code || '# No submission selected'}
                 options={{
                   readOnly: true,
                   minimap: { enabled: false },
                   fontSize: 12,
                   fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
                   lineNumbers: 'on',
-                  scrollBeyondLastLine: false
+                  scrollBeyondLastLine: false,
                 }}
               />
             </div>
           </GlassPanel>
 
-          {/* AI vs Human Disagreement Card */}
           {aiEval && (
             <GlassPanel className="p-5 space-y-3">
               <div className="flex items-center justify-between">
@@ -216,11 +281,15 @@ export const ReviewStudioPage: React.FC = () => {
                   <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                   AI Model Assessment ({aiEval.provider.toUpperCase()} {aiEval.model})
                 </h4>
-                {disagreementDelta !== null && (
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                    disagreementDelta > 15 ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
-                  }`}>
-                    Disagreement Delta: {Math.round(disagreementDelta)} pts
+                {liveCorrectnessDelta !== null && (
+                  <span
+                    className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                      liveCorrectnessDelta > 15
+                        ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30'
+                        : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                    }`}
+                  >
+                    Correctness Delta: {Math.round(liveCorrectnessDelta)} pts
                   </span>
                 )}
               </div>
@@ -249,21 +318,51 @@ export const ReviewStudioPage: React.FC = () => {
               </div>
             </GlassPanel>
           )}
+
+          {existingReview?.history && existingReview.history.length > 0 && (
+            <GlassPanel className="p-5 space-y-3">
+              <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <History className="w-3.5 h-3.5 text-indigo-500" />
+                Revision Audit History ({existingReview.history.length})
+              </h4>
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {existingReview.history.map((h) => (
+                  <div key={h.id} className="glass-panel p-3 rounded-xl border border-[var(--border-glass)] text-xs space-y-1">
+                    <div className="flex items-center justify-between text-slate-500 font-mono text-[11px]">
+                      <span>Revision #{h.id}</span>
+                      <span>{new Date(h.created_at).toLocaleString()}</span>
+                    </div>
+                    <p className="text-slate-800 dark:text-slate-200 font-medium">{h.change_reason}</p>
+                    <p className="text-slate-500 font-mono text-[11px]">
+                      Correctness: {h.previous_state?.correctness_score} {'->'} {h.new_state?.correctness_score} | Efficiency: {h.previous_state?.efficiency_score} {'->'} {h.new_state?.efficiency_score}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </GlassPanel>
+          )}
         </div>
 
-        {/* Right: Rubric Scoring Form (6 Cols) */}
         <GlassPanel elevated className="lg:col-span-6 p-6 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-200/50 dark:border-slate-800 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/50 dark:border-slate-800 pb-4">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">Review Rubric Scoring</h3>
             {rubrics.length > 0 && (
-              <span className="text-xs font-mono text-indigo-700 dark:text-indigo-300 bg-indigo-500/10 px-2.5 py-1 rounded-full border border-indigo-500/30">
-                {rubrics[0].name} (v{rubrics[0].version})
-              </span>
+              <select
+                aria-label="Select evaluation rubric"
+                value={selectedRubricId || ''}
+                onChange={(e) => setSelectedRubricId(parseInt(e.target.value, 10))}
+                className="text-xs font-mono text-indigo-700 dark:text-indigo-300 bg-indigo-500/10 px-2.5 py-1 rounded-full border border-indigo-500/30 cursor-pointer"
+              >
+                {rubrics.map((r) => (
+                  <option key={r.id} value={r.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                    {r.name} (v{r.version})
+                  </option>
+                ))}
+              </select>
             )}
           </div>
 
           <form onSubmit={handleSaveReview} className="space-y-5 text-sm">
-            {/* 5 Scoring Sliders */}
             <div className="space-y-4">
               <div>
                 <div className="flex items-center justify-between text-xs font-medium mb-1">
@@ -272,10 +371,11 @@ export const ReviewStudioPage: React.FC = () => {
                 </div>
                 <input
                   type="range"
+                  aria-label="Functional correctness score"
                   min="0"
                   max="100"
                   value={correctness}
-                  onChange={(e) => setCorrectness(parseInt(e.target.value))}
+                  onChange={(e) => setCorrectness(parseInt(e.target.value, 10))}
                   className="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-600"
                 />
               </div>
@@ -287,10 +387,11 @@ export const ReviewStudioPage: React.FC = () => {
                 </div>
                 <input
                   type="range"
+                  aria-label="Time and space efficiency score"
                   min="0"
                   max="100"
                   value={efficiency}
-                  onChange={(e) => setEfficiency(parseInt(e.target.value))}
+                  onChange={(e) => setEfficiency(parseInt(e.target.value, 10))}
                   className="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-600"
                 />
               </div>
@@ -302,10 +403,11 @@ export const ReviewStudioPage: React.FC = () => {
                 </div>
                 <input
                   type="range"
+                  aria-label="Code readability score"
                   min="0"
                   max="100"
                   value={readability}
-                  onChange={(e) => setReadability(parseInt(e.target.value))}
+                  onChange={(e) => setReadability(parseInt(e.target.value, 10))}
                   className="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-600"
                 />
               </div>
@@ -317,10 +419,11 @@ export const ReviewStudioPage: React.FC = () => {
                 </div>
                 <input
                   type="range"
+                  aria-label="Maintainability score"
                   min="0"
                   max="100"
                   value={maintainability}
-                  onChange={(e) => setMaintainability(parseInt(e.target.value))}
+                  onChange={(e) => setMaintainability(parseInt(e.target.value, 10))}
                   className="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-600"
                 />
               </div>
@@ -332,42 +435,43 @@ export const ReviewStudioPage: React.FC = () => {
                 </div>
                 <input
                   type="range"
+                  aria-label="Security safeguards score"
                   min="0"
                   max="100"
                   value={security}
-                  onChange={(e) => setSecurity(parseInt(e.target.value))}
+                  onChange={(e) => setSecurity(parseInt(e.target.value, 10))}
                   className="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-purple-600"
                 />
               </div>
             </div>
 
-            {/* Failure Category */}
             <div>
               <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
                 Failure Category Label
               </label>
               <select
+                aria-label="Failure category"
                 value={failureCategory}
                 onChange={(e) => setFailureCategory(e.target.value)}
                 className="w-full bg-slate-100/80 dark:bg-slate-900/80 border border-[var(--border-glass)] rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none cursor-pointer"
               >
-                <option value="" className="bg-slate-900 text-white">None / Clean Solution</option>
-                <option value="Off-by-one" className="bg-slate-900 text-white">Off-by-one Error</option>
-                <option value="Boundary Condition Missed" className="bg-slate-900 text-white">Boundary Condition Missed</option>
-                <option value="Time Limit Exceeded" className="bg-slate-900 text-white">Time Limit Exceeded (Inefficient Complexity)</option>
-                <option value="Memory Limit Exceeded" className="bg-slate-900 text-white">Memory Limit Exceeded</option>
-                <option value="Null / None Pointer Error" className="bg-slate-900 text-white">Null / None Pointer Exception</option>
-                <option value="Incorrect Problem Interpretation" className="bg-slate-900 text-white">Incorrect Problem Interpretation</option>
+                <option value="" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">None / Clean Solution</option>
+                <option value="Off-by-one" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">Off-by-one Error</option>
+                <option value="Boundary Condition Missed" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">Boundary Condition Missed</option>
+                <option value="Time Limit Exceeded" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">Time Limit Exceeded (Inefficient Complexity)</option>
+                <option value="Memory Limit Exceeded" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">Memory Limit Exceeded</option>
+                <option value="Null / None Pointer Error" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">Null / None Pointer Exception</option>
+                <option value="Incorrect Problem Interpretation" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">Incorrect Problem Interpretation</option>
               </select>
             </div>
 
-            {/* Written Rationale */}
             <div>
               <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
-                Human-Authored Rationale (Preserved Provenance)
+                Human-Authored Rationale (Minimum 10 characters)
               </label>
               <textarea
                 required
+                minLength={10}
                 rows={3}
                 value={rationale}
                 onChange={(e) => setRationale(e.target.value)}
@@ -376,7 +480,6 @@ export const ReviewStudioPage: React.FC = () => {
               />
             </div>
 
-            {/* Ambiguity Flag */}
             <div className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -390,14 +493,14 @@ export const ReviewStudioPage: React.FC = () => {
               </label>
             </div>
 
-            {/* If Updating Existing Review: Change Reason */}
             {existingReview && (
               <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-1.5">
                 <label className="block text-xs font-bold text-amber-700 dark:text-amber-300">
-                  Revision Reason (Required for Audit Trail)
+                  Revision Reason (Required for Audit Trail, min 5 characters)
                 </label>
                 <input
                   type="text"
+                  minLength={5}
                   value={changeReason}
                   onChange={(e) => setChangeReason(e.target.value)}
                   placeholder="e.g. Adjusted efficiency score after inspecting memory allocations..."
@@ -408,7 +511,7 @@ export const ReviewStudioPage: React.FC = () => {
 
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || !selectedSubId}
               className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-lg shadow-indigo-600/20 transition-all cursor-pointer disabled:opacity-50 active:scale-95"
             >
               <Save className="w-4 h-4" />

@@ -9,14 +9,20 @@ import psutil
 from typing import Dict, Any, List
 from app.sandbox.base import BaseSandbox, SandboxExecutionResult
 
+
 class SubprocessSandbox(BaseSandbox):
     """
-    Subprocess sandbox runner with security hardening:
+    Subprocess sandbox runner (fallback when Docker daemon is unavailable in development):
     - Sanitized minimal environment (host secrets, API keys, database credentials excluded)
+    - PYTHONNOUSERSITE=1 to block user site-package injection
+    - Dedicated --result-file JSON channel immune to raw stdout fd writes
     - Temporary execution workspace with automatic cleanup
-    - Real-time RSS memory tracking via psutil with SIGKILL on threshold breach
+    - Real-time RSS memory tracking via psutil with process-tree kill on threshold breach
     - Wall-clock timeout watchdog killing process tree
-    - Output truncation at max_output_bytes to prevent memory exhaustion
+    - Output truncation at max_output_bytes
+
+    LIMITATION: Subprocess execution runs on the host OS kernel without container
+    namespaces, network isolation, or cgroups. Use Docker isolation for untrusted code.
     """
 
     def __init__(self, runner_path: str = None, max_output_bytes: int = 65536):
@@ -52,23 +58,27 @@ class SubprocessSandbox(BaseSandbox):
         payload = {
             "code": code,
             "function_name": function_name,
-            "test_cases": test_cases
+            "test_cases": test_cases,
+            "max_output_bytes": self.max_output_bytes,
         }
 
         temp_dir = tempfile.mkdtemp(prefix="eval_subp_")
         payload_file = os.path.join(temp_dir, "payload.json")
+        result_file = os.path.join(temp_dir, "result.json")
 
         # SECURITY: Sanitized minimal environment. NO host secrets, database URLs, or API keys!
         sanitized_env = {
-            "SYSTEMROOT": os.environ.get("SYSTEMROOT", r"C:\Windows"),
-            "WINDIR": os.environ.get("WINDIR", r"C:\Windows"),
             "PATH": os.environ.get("PATH", ""),
             "PYTHONPATH": os.path.dirname(self.runner_path),
             "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONUNBUFFERED": "1",
+            "PYTHONNOUSERSITE": "1",
             "TEMP": temp_dir,
             "TMP": temp_dir,
         }
+        if os.name == "nt":
+            sanitized_env["SYSTEMROOT"] = os.environ.get("SYSTEMROOT", r"C:\Windows")
+            sanitized_env["WINDIR"] = os.environ.get("WINDIR", r"C:\Windows")
 
         try:
             with open(payload_file, "w", encoding="utf-8") as f:
@@ -76,9 +86,8 @@ class SubprocessSandbox(BaseSandbox):
 
             start_time = time.perf_counter()
 
-            # Spawn isolated python process with sanitized environment
             proc = subprocess.Popen(
-                [sys.executable, self.runner_path, payload_file],
+                [sys.executable, self.runner_path, payload_file, "--result-file", result_file],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
@@ -105,8 +114,12 @@ class SubprocessSandbox(BaseSandbox):
 
                 if ps_proc:
                     try:
-                        mem_info = ps_proc.memory_info()
-                        mem_kb = mem_info.rss / 1024.0
+                        mem_kb = ps_proc.memory_info().rss / 1024.0
+                        for child in ps_proc.children(recursive=True):
+                            try:
+                                mem_kb += child.memory_info().rss / 1024.0
+                            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                                pass
                         if mem_kb > peak_memory_kb:
                             peak_memory_kb = mem_kb
                         if mem_kb > (memory_limit_mb * 1024.0):
@@ -118,7 +131,12 @@ class SubprocessSandbox(BaseSandbox):
 
                 time.sleep(0.01)
 
-            stdout, stderr = proc.communicate()
+            try:
+                stdout, stderr = proc.communicate(timeout=2.0)
+            except subprocess.TimeoutExpired:
+                self._kill_process_tree(proc.pid)
+                stdout, stderr = proc.communicate()
+
             total_duration_ms = (time.perf_counter() - start_time) * 1000.0
 
             if timed_out:
@@ -143,6 +161,39 @@ class SubprocessSandbox(BaseSandbox):
                     sandbox_mode="subprocess"
                 )
 
+            if os.path.exists(result_file):
+                raw_json = ""
+                try:
+                    with open(result_file, "r", encoding="utf-8") as rf:
+                        raw_json = rf.read()
+                    data = json.loads(raw_json)
+                    res_stdout = data.get("stdout", "") or ""
+                    if not res_stdout and stdout:
+                        res_stdout = stdout[:self.max_output_bytes]
+                    return SandboxExecutionResult(
+                        status=data.get("status", "Accepted"),
+                        execution_time_ms=data.get("execution_time_ms", round(total_duration_ms, 2)),
+                        memory_usage_kb=round(peak_memory_kb, 2),
+                        results=data.get("results", []),
+                        stdout=res_stdout,
+                        stderr=data.get("stderr", "") or "",
+                        error_category=data.get("error_category"),
+                        error_message=data.get("error_message"),
+                        sandbox_mode="subprocess"
+                    )
+                except Exception as e:
+                    return SandboxExecutionResult(
+                        status="Infrastructure Error",
+                        execution_time_ms=round(total_duration_ms, 2),
+                        memory_usage_kb=round(peak_memory_kb, 2),
+                        results=[],
+                        error_category="JSONDecodeError",
+                        error_message=f"Failed to decode runner output: {e}",
+                        stdout=(stdout or "")[:self.max_output_bytes],
+                        stderr=(stderr or "")[:self.max_output_bytes],
+                        sandbox_mode="subprocess"
+                    )
+
             if proc.returncode != 0 and not stdout:
                 return SandboxExecutionResult(
                     status="Runtime Error",
@@ -150,14 +201,12 @@ class SubprocessSandbox(BaseSandbox):
                     memory_usage_kb=round(peak_memory_kb, 2),
                     results=[],
                     error_category="ProcessAborted",
-                    error_message=stderr.strip() or f"Process failed with exit code {proc.returncode}",
-                    stderr=stderr,
+                    error_message=(stderr or "").strip() or f"Process failed with exit code {proc.returncode}",
+                    stderr=(stderr or "")[:self.max_output_bytes],
                     sandbox_mode="subprocess"
                 )
 
-            if len(stdout) > self.max_output_bytes:
-                stdout = stdout[:self.max_output_bytes] + "\n[OUTPUT TRUNCATED - MAXIMUM SIZE EXCEEDED]"
-
+            # Fallback stdout JSON parse
             try:
                 data = json.loads(stdout)
                 return SandboxExecutionResult(
@@ -178,9 +227,9 @@ class SubprocessSandbox(BaseSandbox):
                     memory_usage_kb=round(peak_memory_kb, 2),
                     results=[],
                     error_category="JSONDecodeError",
-                    error_message=f"Failed to decode runner output: {e}. Output was: {stdout[:200]}",
-                    stdout=stdout,
-                    stderr=stderr,
+                    error_message=f"Failed to decode runner output: {e}",
+                    stdout=(stdout or "")[:self.max_output_bytes],
+                    stderr=(stderr or "")[:self.max_output_bytes],
                     sandbox_mode="subprocess"
                 )
 

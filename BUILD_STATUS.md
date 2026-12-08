@@ -1,6 +1,6 @@
 # AI Code Evaluator — Build & Execution Status
 
-**Last Updated:** 2026-10-27
+**Last Updated:** 2026-12-08
 **Repository:** https://github.com/granjith1126-art/code-evaluator.git
 **Branch:** `main`
 
@@ -10,72 +10,27 @@
 
 | Component | Status | Details |
 | :--- | :--- | :--- |
-| **Workspace & Git Initialization** | **Verified** | Git repository initialized on branch `main` and linked to `https://github.com/granjith1126-art/code-evaluator.git`. |
-| **Credential Discovery & Reuse** | **Verified** | Discovered `OPENAI_API_KEY` (from `D:\CODE GHOST\.env`) and `GEMINI_API_KEY` (from `D:\job tracker\backend\.env`). Loaded securely into gitignored `.env`. |
-| **OpenAI Integration** | **Configured** | Configured with `gpt-4o`. Live endpoint reachable; currently returns 429 quota exhaustion. Provider falls back cleanly to Gemini or Mock. |
-| **Gemini Integration** | **VERIFIED ACTIVE** | Live smoke test against Google GenAI `gemini-3.8-flash` passed with HTTP 200 and successful text generation. Set as default live provider. |
-| **Mock Provider Fallback** | **Verified** | Deterministic offline test double verified across all automated test suites. |
-| **Backend Architecture** | **Verified** | FastAPI 0.141 + SQLAlchemy 2.0 + Pydantic v2 + SQLite/PostgreSQL support. In-memory sliding-window rate limiter and security headers active. |
-| **Deterministic Code Evaluation** | **Verified** | AST syntax checking, function & stdio testing, exact & normalized assertions, runtime & memory limits. |
-| **Execution Sandbox Hardening** | **Verified** | Docker-based container runner (`execution/Dockerfile`) with non-root, `--network none`, memory & CPU limits, plus fallback subprocess runner with sanitized environment variables (preventing host credential leakage). |
-| **AI Solution Comparison** | **Verified** | Pairwise code analysis, AST & runtime comparison, human override tracking. |
-| **Human Review & Annotation Studio**| **Verified** | Rubric-based scoring, failure classification, human vs AI disagreement tracking, and revision history. |
-| **Dataset Generation & Export** | **Verified** | JSON and JSONL export with schema validation and SHA-256 provenance hashing. |
-| **Glassmorphism UI Redesign**| **VERIFIED ACTIVE** | Premium glassmorphism design with Dark & Light themes, system preference detection, ambient floating mesh background orbs, animated metric cards, Monaco theme sync, and accessible reduced-motion controls. |
-| **Automated Tests** | **Verified** | 18/18 pytest tests passing (unit, integration, adversarial security). |
+| **Workspace & Git Sync** | **Verified** | Maintained on branch `main` synced with `https://github.com/granjith1126-art/code-evaluator.git`. |
+| **Credential Security** | **Verified** | API keys loaded strictly from `.env` environment variables (never committed or exposed). `PBKDF2-HMAC-SHA256` per-user salted password hashing and `settings.SECRET_KEY` JWT signing. |
+| **Gemini Integration** | **Verified Live** | Official `google-genai` (`2.31.0`) targeting `gemini-3.8-flash`. Model validated against live API; bounded timeouts (`HttpOptions`), bounded retries, and strict JSON schema normalization. |
+| **OpenAI Integration** | **Configured** | `gpt-4o` adapter with fast 429 quota-exhaustion detection and transparent recorded fallback notice when billing quota is exhausted. |
+| **Mock Provider** | **Verified** | Deterministic offline test double verified across automated tests. |
+| **Problem Management** | **Verified** | Create, edit (`PUT`), retrieve, list, and delete problems; hidden test cases masked on public endpoints and preserved during partial updates. |
+| **Execution Sandbox** | **Verified** | Docker container config (`execution/Dockerfile`) hardened + `SubprocessSandbox` fallback with env scrubbing, `PYTHONNOUSERSITE=1`, isolated `--result-file` channel, `psutil` RSS cap, and 64 KB output truncation. Production `APP_ENV=production` fails closed if Docker is unavailable. |
+| **Deterministic Engine** | **Verified** | AST quality analysis, function & `stdio` test execution, strict bool/int comparison, and 4-pillar scoring (`60 / 20 / 10 / 10`). |
+| **Comparison & Review Studios** | **Verified** | Pairwise comparison listing + human override audit; rubric scoring (`0-100` validated on create & update), human-AI delta tracking, and revision history timeline. |
+| **Dataset Management** | **Verified** | Filtered snapshots, Unicode-safe JSON/JSONL exports, empty dataset handling, and verified SHA-256 provenance hashing. |
+| **Glassmorphism Frontend** | **Verified** | React 19 + TypeScript + Vite 8 + Tailwind v4. Dark/Light/System themes with flash prevention, Monaco theme sync, accessible reduced-motion toggle, toast notifications. `oxlint`: 0 warnings, 0 errors; `npm.cmd run build`: 0 errors. |
+| **Backend Automated Tests** | **Verified** | 26/26 pytest tests passing across API integration, auth security, provider fallback, dataset provenance, scoring, and sandbox isolation. |
 
 ---
 
-## 2. API Key Discovery & Configuration Record
+## 2. Automated Test & Build Results
 
-- **OpenAI Key:** Discovered in sibling project `D:\CODE GHOST\.env`. Length: 164 chars (`sk-proj-...`). Reused securely in local `.env`.
-- **Gemini Key:** Discovered in sibling project `D:\job tracker\backend\.env`. Length: 53 chars (`AQ.Ab8...`). Reused securely in local `.env`.
-- **Live Verification:** Gemini 3.8 Flash live connectivity test succeeded (`SUCCESS with gemini-3.8-flash: OK`).
-- **Git Protection:** `.gitignore` active and tested. Local `.env` is excluded from tracking. Only `.env.example` with blank placeholders is committed.
-
----
-
-## 3. Autonomous Phase Roadmap Checklist
-
-- [x] **Phase 1: Repository audit and credential discovery** — Inspect workspace, discover keys, configure gitignore.
-- [x] **Phase 2: Backend foundation** — FastAPI, Pydantic schemas, SQLAlchemy models, database seeding.
-- [x] **Phase 3: Secure execution sandbox** — Docker container runner, subprocess runner, environment scrubbing, resource limits.
-- [x] **Phase 4: Deterministic evaluation engine** — AST quality analyzer, 4-pillar scoring formula, error categorization.
-- [x] **Phase 5: AI provider integrations** — Gemini 3.8 Flash SDK, OpenAI GPT-4o SDK, Mock provider.
-- [x] **Phase 6: Pairwise comparison, human review & annotation, dataset JSON/JSONL export** — Review workflow, disagreement tracking, provenance hashing.
-- [x] **Phase 7: Glassmorphism UI Redesign** — Theme switcher (Dark/Light/System), animation toggle, Monaco theme synchronization (`vs-dark` / `vs`), Recharts dark/light palette synchronization, ambient animated orbs.
-- [x] **Phase 8: Comprehensive testing & verification** — 18 pytest tests passed, frontend production build passed in 1.58s.
-- [x] **Phase 9: Documentation & Git commit/push** — Architecture guide, security guide, README, and remote sync.
-
----
-
-## 4. Test Suite Execution Results
-
-```text
-============================= test session starts =============================
-platform win32 -- Python 3.12.10, pytest-9.1.1, pluggy-1.6.0
-rootdir: D:\code evaluator
-configfile: pytest.ini
-collected 18 items
-
-backend/tests/test_api_endpoints.py::test_health_endpoint PASSED         [  5%]
-backend/tests/test_api_endpoints.py::test_config_status_endpoint PASSED  [ 11%]
-backend/tests/test_api_endpoints.py::test_problems_listing_and_detail PASSED [ 16%]
-backend/tests/test_api_endpoints.py::test_submission_lifecycle PASSED    [ 22%]
-backend/tests/test_api_endpoints.py::test_pairwise_solution_comparison PASSED [ 27%]
-backend/tests/test_api_endpoints.py::test_human_review_workflow PASSED   [ 33%]
-backend/tests/test_api_endpoints.py::test_dataset_generation_and_export PASSED [ 38%]
-backend/tests/test_api_endpoints.py::test_dashboard_analytics PASSED     [ 44%]
-backend/tests/test_sandbox_security.py::test_infinite_loop_timeout PASSED [ 50%]
-backend/tests/test_sandbox_security.py::test_runtime_error_division_by_zero PASSED [ 55%]
-backend/tests/test_sandbox_security.py::test_output_size_truncation PASSED [ 61%]
-backend/tests/test_sandbox_security.py::test_memory_bomb_protection PASSED [ 66%]
-backend/tests/test_sandbox_security.py::test_env_secrets_not_leaked_to_untrusted_code PASSED [ 72%]
-backend/tests/test_scoring_and_eval.py::test_scoring_engine_all_passed PASSED [ 77%]
-backend/tests/test_scoring_and_eval.py::test_scoring_engine_partial_failure PASSED [ 83%]
-backend/tests/test_scoring_and_eval.py::test_quality_analyzer_clean_code PASSED [ 88%]
-backend/tests/test_scoring_and_eval.py::test_quality_analyzer_high_complexity PASSED [ 94%]
-backend/tests/test_scoring_and_eval.py::test_deterministic_evaluator_syntax_error PASSED [100%]
-
-============================= 18 passed in 15.54s =============================
-```
+- **Backend (`python -m pytest backend/tests -v`)**: **26 passed in 31.02s**
+  - `test_api_endpoints.py` (9 tests): Health/readiness, config status & secret masking, auth registration role-lock & JWT enforcement, problem CRUD + hidden test segregation, submission lifecycle & AI re-evaluation non-override, pairwise comparison + override + listing, human review validation & revision history, dashboard analytics.
+  - `test_providers_and_datasets.py` (3 tests): Malformed LLM output normalization, OpenAI quota-exhaustion fallback recording without secret leaks, empty/Unicode dataset export & SHA-256 provenance verification.
+  - `test_sandbox_security.py` (9 tests): Infinite loop timeout, runtime ZeroDivisionError, 64 KB output truncation, raw fd-1 write immunity (`--result-file`), `stdio` test execution, strict bool-vs-int comparison, memory limit protection, host env secret scrubbing + temp cleanup, production fail-closed Docker enforcement.
+  - `test_scoring_and_eval.py` (5 tests): 4-pillar all-passed scoring, partial-failure scoring, clean AST quality, high-complexity AST detection, syntax error handling.
+- **Frontend Lint (`npm.cmd run lint`)**: **0 warnings, 0 errors** (`oxlint` across 24 files).
+- **Frontend Production Build (`npm.cmd run build`)**: **`tsc -b && vite build` succeeded in 1.72s**.

@@ -1,15 +1,23 @@
 export type Difficulty = 'easy' | 'medium' | 'hard';
-export type SubmissionStatus = 'Accepted' | 'Wrong Answer' | 'Runtime Error' | 'Time Limit Exceeded' | 'Memory Limit Exceeded' | 'Invalid Submission' | 'Infrastructure Error' | 'Pending';
+export type SubmissionStatus =
+  | 'Accepted'
+  | 'Wrong Answer'
+  | 'Runtime Error'
+  | 'Time Limit Exceeded'
+  | 'Memory Limit Exceeded'
+  | 'Invalid Submission'
+  | 'Infrastructure Error'
+  | 'Pending';
 
 export interface TestCase {
-  id: number;
+  id?: number;
   problem_id?: number;
-  input_data?: string;
-  expected_output?: string;
+  input_data: string;
+  expected_output: string;
   is_hidden: boolean;
-  test_type: string;
-  weight: number;
-  order_index: number;
+  test_type: 'function' | 'stdio' | string;
+  weight?: number;
+  order_index?: number;
   explanation?: string;
 }
 
@@ -211,5 +219,7 @@ export interface SystemConfigStatus {
   database_type: string;
   sandbox_mode: string;
   docker_available: boolean;
+  isolation_level?: string;
+  sandbox_warning?: string | null;
   providers: ProviderStatus[];
 }

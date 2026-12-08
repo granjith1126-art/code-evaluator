@@ -2,17 +2,20 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional
 from datetime import datetime
 
+
 class UserBase(BaseModel):
-    username: str = Field(..., min_length=3, max_length=50)
+    username: str = Field(..., min_length=3, max_length=50, pattern="^[a-zA-Z0-9_.-]+$")
     email: str = Field(..., min_length=3, max_length=100)
 
+
 class UserCreate(UserBase):
-    password: str = Field(..., min_length=6)
-    role: str = "user"  # 'admin', 'reviewer', 'user'
+    password: str = Field(..., min_length=8, max_length=128)
+
 
 class UserLogin(BaseModel):
     username: str
     password: str
+
 
 class UserRead(UserBase):
     id: int
@@ -20,10 +23,12 @@ class UserRead(UserBase):
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
 
+
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserRead
+
 
 class TokenData(BaseModel):
     username: Optional[str] = None

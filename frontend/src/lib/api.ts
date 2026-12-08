@@ -7,7 +7,8 @@ import {
   Rubric,
   Dataset,
   DashboardStats,
-  SystemConfigStatus
+  SystemConfigStatus,
+  TestCase,
 } from '../types';
 
 const API_BASE = '/api/v1';
@@ -16,9 +17,9 @@ async function fetchJSON<T>(endpoint: string, options?: RequestInit): Promise<T>
   const res = await fetch(`${API_BASE}${endpoint}`, {
     headers: {
       'Content-Type': 'application/json',
-      ...(options?.headers || {})
+      ...(options?.headers || {}),
     },
-    ...options
+    ...options,
   });
 
   if (!res.ok) {
@@ -34,6 +35,9 @@ async function fetchJSON<T>(endpoint: string, options?: RequestInit): Promise<T>
     throw new Error(errorDetail);
   }
 
+  if (res.status === 204) {
+    return undefined as T;
+  }
   return res.json();
 }
 
@@ -57,20 +61,26 @@ export const api = {
 
   getProblem: (idOrSlug: string | number) => fetchJSON<Problem>(`/problems/${idOrSlug}`),
 
-  createProblem: (data: Partial<Problem> & { test_cases: any[] }) =>
+  createProblem: (data: Partial<Problem> & { test_cases: TestCase[] }) =>
     fetchJSON<Problem>('/problems', {
       method: 'POST',
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
+    }),
+
+  updateProblem: (id: number, data: Partial<Problem> & { test_cases?: TestCase[] }) =>
+    fetchJSON<Problem>(`/problems/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
     }),
 
   deleteProblem: (id: number) =>
-    fetch(`${API_BASE}/problems/${id}`, { method: 'DELETE' }),
+    fetchJSON<void>(`/problems/${id}`, { method: 'DELETE' }),
 
   // Submissions
   createSubmission: (data: { problem_id: number; code: string; language?: string; run_only_public?: boolean }) =>
     fetchJSON<Submission>('/submissions', {
       method: 'POST',
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
     }),
 
   getSubmission: (id: number) => fetchJSON<Submission>(`/submissions/${id}`),
@@ -85,24 +95,29 @@ export const api = {
   },
 
   // AI Evaluations
-  evaluateWithAI: (submission_id: number, provider?: string, model?: string) =>
+  evaluateWithAI: (submission_id: number, provider?: string, model?: string, force_refresh: boolean = false) =>
     fetchJSON<AIEvaluation>('/evaluations/ai', {
       method: 'POST',
-      body: JSON.stringify({ submission_id, provider, model })
+      body: JSON.stringify({ submission_id, provider, model, force_refresh }),
     }),
 
   getAIEvaluation: (submission_id: number) => fetchJSON<AIEvaluation>(`/evaluations/ai/${submission_id}`),
 
+  getComparisons: (problem_id?: number) => {
+    const sp = problem_id ? `?problem_id=${problem_id}` : '';
+    return fetchJSON<{ items: SolutionComparison[]; total: number }>(`/evaluations/compare${sp}`);
+  },
+
   compareSolutions: (problem_id: number, submission_a_id: number, submission_b_id: number, provider?: string) =>
     fetchJSON<SolutionComparison>('/evaluations/compare', {
       method: 'POST',
-      body: JSON.stringify({ problem_id, submission_a_id, submission_b_id, provider })
+      body: JSON.stringify({ problem_id, submission_a_id, submission_b_id, provider }),
     }),
 
   overrideComparison: (comparison_id: number, override_preferred: 'A' | 'B' | 'tie', reason: string) =>
     fetchJSON<SolutionComparison>(`/evaluations/compare/${comparison_id}/override`, {
       method: 'POST',
-      body: JSON.stringify({ human_override_preferred: override_preferred, human_override_reason: reason })
+      body: JSON.stringify({ human_override_preferred: override_preferred, human_override_reason: reason }),
     }),
 
   // Reviews & Rubrics
@@ -111,13 +126,13 @@ export const api = {
   createReview: (data: Partial<HumanReview>) =>
     fetchJSON<HumanReview>('/reviews', {
       method: 'POST',
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
     }),
 
   updateReview: (id: number, data: Partial<HumanReview> & { change_reason: string }) =>
     fetchJSON<HumanReview>(`/reviews/${id}`, {
       method: 'PUT',
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
     }),
 
   getReviews: (submission_id?: number) => {
@@ -131,12 +146,15 @@ export const api = {
   createDataset: (data: { name: string; description?: string; version?: string; filters?: any }) =>
     fetchJSON<Dataset>('/datasets', {
       method: 'POST',
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
     }),
 
   previewDataset: (id: number) =>
     fetchJSON<{ dataset_id: number; total_records: number; sample_records: any[]; schema_fields: string[] }>(`/datasets/${id}/preview`),
 
+  deleteDataset: (id: number) =>
+    fetchJSON<void>(`/datasets/${id}`, { method: 'DELETE' }),
+
   getDatasetExportUrl: (id: number, format: 'json' | 'jsonl' = 'jsonl') =>
-    `${API_BASE}/datasets/${id}/export?format=${format}`
+    `${API_BASE}/datasets/${id}/export?format=${format}`,
 };

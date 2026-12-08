@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 
+
 class DashboardStats(BaseModel):
     total_problems: int
     total_submissions: int
@@ -14,6 +15,7 @@ class DashboardStats(BaseModel):
     evaluations_by_provider: List[Dict[str, Any]]
     evaluation_trends: List[Dict[str, Any]]
 
+
 class ProviderStatus(BaseModel):
     provider: str
     configured: bool
@@ -22,9 +24,12 @@ class ProviderStatus(BaseModel):
     active: bool
     status_message: str
 
+
 class SystemConfigStatus(BaseModel):
     app_env: str
     database_type: str
     sandbox_mode: str
     docker_available: bool
+    isolation_level: str = "limited_subprocess"
+    sandbox_warning: Optional[str] = None
     providers: List[ProviderStatus]

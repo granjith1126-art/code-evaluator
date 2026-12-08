@@ -25,20 +25,15 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   trend,
   accentColor = 'indigo',
   onClick,
-  className = ''
+  className = '',
 }) => {
-  const [displayValue, setDisplayValue] = useState<string | number>(
-    typeof value === 'number' ? 0 : value
-  );
+  const [animatedNum, setAnimatedNum] = useState<number>(typeof value === 'number' ? 0 : 0);
 
   useEffect(() => {
-    if (typeof value !== 'number') {
-      setDisplayValue(value);
-      return;
-    }
+    if (typeof value !== 'number') return;
 
-    const duration = 650;
-    const steps = 25;
+    const duration = 600;
+    const steps = 20;
     const stepDuration = duration / steps;
     const increment = value / steps;
     let current = 0;
@@ -48,13 +43,11 @@ export const MetricCard: React.FC<MetricCardProps> = ({
       stepCount++;
       current += increment;
       if (stepCount >= steps) {
-        setDisplayValue(value);
+        setAnimatedNum(value);
         clearInterval(timer);
       } else {
-        setDisplayValue(
-          Number.isInteger(value)
-            ? Math.round(current)
-            : Number(current.toFixed(1))
+        setAnimatedNum(
+          Number.isInteger(value) ? Math.round(current) : Number(current.toFixed(1))
         );
       }
     }, stepDuration);
@@ -62,31 +55,33 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     return () => clearInterval(timer);
   }, [value]);
 
+  const displayValue = typeof value === 'number' ? animatedNum : value;
+
   const colorVariants = {
     indigo: {
       iconBg: 'bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
-      glow: 'hover:border-indigo-500/40'
+      glow: 'hover:border-indigo-500/40',
     },
     cyan: {
       iconBg: 'bg-cyan-500/10 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border-cyan-500/20',
-      glow: 'hover:border-cyan-500/40'
+      glow: 'hover:border-cyan-500/40',
     },
     emerald: {
       iconBg: 'bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-      glow: 'hover:border-emerald-500/40'
+      glow: 'hover:border-emerald-500/40',
     },
     amber: {
       iconBg: 'bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/20',
-      glow: 'hover:border-amber-500/40'
+      glow: 'hover:border-amber-500/40',
     },
     rose: {
       iconBg: 'bg-rose-500/10 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 border-rose-500/20',
-      glow: 'hover:border-rose-500/40'
+      glow: 'hover:border-rose-500/40',
     },
     purple: {
       iconBg: 'bg-purple-500/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 border-purple-500/20',
-      glow: 'hover:border-purple-500/40'
-    }
+      glow: 'hover:border-purple-500/40',
+    },
   }[accentColor];
 
   return (

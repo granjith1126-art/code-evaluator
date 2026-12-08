@@ -1,12 +1,14 @@
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional, List
+from typing import Optional, List, Literal
 from datetime import datetime
+
 
 class SubmissionCreate(BaseModel):
     problem_id: int
-    code: str = Field(..., min_length=1)
-    language: str = "python"
+    code: str = Field(..., min_length=1, max_length=100000)
+    language: Literal["python"] = "python"
     run_only_public: bool = False
+
 
 class TestResultPublicRead(BaseModel):
     id: int
@@ -34,8 +36,9 @@ class TestResultPublicRead(BaseModel):
             expected_output=tr.expected_output if not tr.is_hidden else "[HIDDEN]",
             error_message=tr.error_message if not tr.is_hidden else (
                 "Hidden test case failed" if not tr.passed else None
-            )
+            ),
         )
+
 
 class SubmissionRead(BaseModel):
     id: int
@@ -59,6 +62,7 @@ class SubmissionRead(BaseModel):
     sandbox_mode: str
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
+
 
 class SubmissionDetail(SubmissionRead):
     code: str
