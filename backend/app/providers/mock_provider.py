@@ -1,10 +1,12 @@
-from typing import Dict, Any, List
-from app.providers.base import BaseAIProvider
+import re
+from typing import Dict, Any, List, Optional
+from app.providers.base import BaseAIProvider, normalize_quick_analysis_report
+
 
 class MockAIProvider(BaseAIProvider):
     """
     Deterministic offline mock provider.
-    Provides realistic, reproducible evaluation and comparison reports.
+    Produces grounded, reproducible analysis from actual static & runtime findings.
     """
 
     def is_configured(self) -> bool:
@@ -121,3 +123,136 @@ class MockAIProvider(BaseAIProvider):
             "written_justification": justification,
             "confidence": 0.92
         }
+
+    def analyze_quick_code(
+        self,
+        language: str,
+        code: str,
+        static_analysis: Dict[str, Any],
+        runtime_result: Dict[str, Any],
+        stdin_data: str = "",
+        expected_output: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        static_findings = static_analysis.get("findings", [])
+        quality_metrics = static_analysis.get("quality_metrics", {})
+        runtime_status = runtime_result.get("status", "Accepted")
+        err_cat = runtime_result.get("error_category")
+        err_msg = runtime_result.get("error_message")
+        err_line = runtime_result.get("error_line")
+
+        lines = code.splitlines()
+        edited_lines = list(lines)
+        explanations: List[Dict[str, Any]] = []
+
+        # General AST/difflib-driven automated repair for deterministic static findings
+        for finding in static_findings:
+            ln = finding.get("line_number")
+            if not ln or ln < 1 or ln > len(edited_lines):
+                continue
+            cat = finding.get("category", "")
+            rec = finding.get("recommended_correction", "")
+
+            if cat == "UndefinedVariable" and "Replace '" in rec:
+                m = re.match(r"Replace '([^']+)' with '([^']+)'\.", rec)
+                if m:
+                    bad_name, good_name = m.group(1), m.group(2)
+                    updated = re.sub(rf"\b{re.escape(bad_name)}\b", good_name, edited_lines[ln - 1])
+                    if updated != edited_lines[ln - 1]:
+                        edited_lines[ln - 1] = updated
+                        explanations.append({
+                            "original_line": ln,
+                            "corrected_section": updated.strip(),
+                            "reason": f"Replaced undefined identifier '{bad_name}' with '{good_name}' in scope.",
+                        })
+
+            elif cat == "PossibleTypeOrLogicError" and "Pass the collection '" in rec:
+                m = re.search(r"Pass the collection '([^']+)' to len\(([^)]+)\) instead of loop element '([^']+)'\.", rec)
+                if m:
+                    coll_name, _, loop_var = m.group(1), m.group(2), m.group(3)
+                    updated = re.sub(
+                        rf"\blen\(\s*{re.escape(loop_var)}\s*\)",
+                        f"len({coll_name})",
+                        edited_lines[ln - 1],
+                    )
+                    if updated != edited_lines[ln - 1]:
+                        edited_lines[ln - 1] = updated
+                        explanations.append({
+                            "original_line": ln,
+                            "corrected_section": updated.strip(),
+                            "reason": f"Changed len({loop_var}) to len({coll_name}) because '{loop_var}' holds a single loop element rather than the collection.",
+                        })
+
+        corrected_code = "\n".join(edited_lines) if explanations else None
+
+        ai_findings: List[Dict[str, Any]] = []
+        if runtime_status != "Accepted" and err_cat:
+            ai_findings.append({
+                "title": f"Runtime / Execution Issue: {err_cat}",
+                "severity": "confirmed_error",
+                "category": err_cat,
+                "line_number": err_line,
+                "code_snippet": lines[err_line - 1].strip() if err_line and 1 <= err_line <= len(lines) else "",
+                "explanation": f"Sandbox execution terminated with {err_cat}: {err_msg or 'Execution error'}.",
+                "why_it_happens": f"Observed directly during sandbox execution (exit code {runtime_result.get('exit_code')}).",
+                "recommended_correction": "Inspect the failing expression at the reported line and verify operand types, bounds, and variable names.",
+            })
+
+        fn_count = quality_metrics.get("functions_found", 0)
+        intent_desc = (
+            f"Standalone {language} script defining {fn_count} function(s). Without an explicit problem statement, "
+            "intended logical correctness is inferred only from control flow and optional expected output."
+        )
+
+        if runtime_status == "Accepted" and static_analysis.get("counts", {}).get("confirmed_error", 0) == 0:
+            assessment = (
+                "Code parsed cleanly and executed with exit code 0 in the sandbox. "
+                + (
+                    "Output matched the provided expected output."
+                    if expected_output
+                    else "No expected output was provided, so semantic correctness cannot be automatically guaranteed."
+                )
+            )
+        else:
+            assessment = (
+                f"Evaluation detected static and/or runtime errors (execution status: {runtime_status}). "
+                "Review the exact line diagnostics and suggested fix below."
+            )
+
+        suggestions = [
+            {
+                "title": "Add Docstrings & Type Annotations",
+                "category": "readability",
+                "explanation": "Explicit parameter/return types and brief docstrings clarify expected data types (e.g. list vs int) and prevent type mismatches.",
+                "example_code": "def calculate_average(marks: list[float]) -> float:\n    \"\"\"Return the arithmetic mean of marks.\"\"\"\n    return sum(marks) / len(marks) if marks else 0.0",
+            },
+            {
+                "title": "Guard Empty Inputs & Zero Divisions",
+                "category": "reliability",
+                "explanation": "Validate empty collections before dividing by len(...) or indexing elements.",
+                "example_code": "if not items:\n    return 0.0",
+            },
+        ]
+
+        return normalize_quick_analysis_report(
+            {
+                "intended_behavior": intent_desc,
+                "overall_assessment": assessment,
+                "findings": ai_findings,
+                "code_quality_summary": {
+                    "readability": "Moderate to good structure." if quality_metrics.get("score", 0) >= 7 else "Needs structural cleanup.",
+                    "maintainability": "Modular functions detected." if fn_count > 0 else "Single-block script.",
+                    "complexity_notes": f"AST cyclomatic complexity: {quality_metrics.get('cyclomatic_complexity', 0)}; LOC: {quality_metrics.get('lines_of_code', 0)}.",
+                    "naming_conventions": "PEP 8 snake_case followed." if quality_metrics.get("naming_conventions_followed") else "Check PEP 8 snake_case naming.",
+                    "structure": f"{fn_count} function(s) found.",
+                    "performance": f"Observed sandbox runtime: {runtime_result.get('execution_time_ms', 0.0)} ms.",
+                    "security_notes": "Review static security warnings if any.",
+                    "ai_estimated_quality_score": round(quality_metrics.get("score", 5.0) * 10.0, 1),
+                },
+                "improvement_suggestions": suggestions,
+                "corrected_code": corrected_code,
+                "correction_explanations": explanations,
+                "confidence": 0.9 if explanations else 0.78,
+            },
+            provider="mock",
+            model="mock-evaluator-v1",
+        )

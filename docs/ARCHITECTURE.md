@@ -2,7 +2,9 @@
 
 ## 1. Architectural Overview
 
-AI Code Evaluator is a full-stack benchmarking and evaluation platform designed to execute and score Python code submissions deterministically, run advisory multi-model AI code evaluations and pairwise comparisons, collect structured human rubric annotations, and export provenance-hashed datasets.
+AI Code Evaluator is a full-stack benchmarking and evaluation platform with two complementary evaluation modes:
+- **Mode 1 — Coding Challenge Evaluation**: Execute and score Python solutions against predefined problem test suites, run advisory multi-model AI evaluations and pairwise comparisons, collect structured human rubric annotations, and export provenance-hashed datasets.
+- **Mode 2 — Quick Code Evaluation**: Evaluate arbitrary standalone Python code snippets without a predefined problem or required expected output through a 3-layer AST static analysis, sandbox runtime execution, and AI fix generation + verification pipeline.
 
 ```text
 +-------------------------------------------------------------------------+
@@ -24,8 +26,8 @@ AI Code Evaluator is a full-stack benchmarking and evaluation platform designed 
 |            |                        |                      |            |
 |            v                        v                      v            |
 |  +--------------------+  +--------------------+  +-------------------+  |
-|  |   Deterministic    |  |  Pairwise Solution |  | Dataset Exporter  |  |
-|  |  Grading & Quality |  | Comparison Engine  |  | (JSON/JSONL+SHA)  |  |
+|  |   Deterministic    |  | Quick Evaluation   |  | Dataset Exporter  |  |
+|  |  Grading & Quality |  | AST+Sandbox+AIFix  |  | (JSON/JSONL+SHA)  |  |
 |  +--------------------+  +--------------------+  +-------------------+  |
 +-------------------------------------------------------------------------+
        |                                                    |
@@ -72,3 +74,10 @@ AI Code Evaluator is a full-stack benchmarking and evaluation platform designed 
 - **Reviews**: `HumanReview` + `ReviewHistory` store 5-axis scores (`0-100`), failure labels, ambiguity flags, and immutable before/after audit diffs on edits.
 - **Comparisons**: `SolutionComparison` stores pairwise AI criteria comparisons and human override selections + rationales.
 - **Datasets**: `DatasetExporter` generates UTF-8 JSON and JSONL records with deterministic SHA-256 `provenance_hash` verification over each record payload.
+
+### 2.5 Quick Code Evaluation Pipeline (Mode 2)
+Implemented across `backend/app/evaluators/static_analyzer.py`, `execution/runner.py`, `backend/app/evaluators/quick_scoring.py`, and `backend/app/api/v1/quick_evaluation.py`:
+1. **Layer 1 — Deterministic Static Analyzer (`PythonStaticAnalyzer`)**: Parses AST scopes and control flow to classify findings as `confirmed_error`, `warning`, `potential_issue`, or `improvement_suggestion` with exact line numbers (syntax/indentation errors, undefined names with `difflib` suggestions, unused imports/variables, unreachable statements, mutable defaults, bare `except:`, literal zero division, `== None`, loop-variable `len()` misuse, unsafe calls, plus `ASTQualityAnalyzer` metrics).
+2. **Layer 2 — Sandboxed Runtime Execution**: Runs untrusted code in `SandboxManager` (`quick_mode=True`) with optional `stdin_data`, `execution_args`, and optional `expected_output`, capturing `stdout`, `stderr`, `exit_code`, `execution_time_ms`, `memory_usage_kb`, timeout/OOM status, and exact `<solution>` exception line.
+3. **Layer 3 — AI Analysis & Separate Fix Verification**: `GeminiAIProvider`, `OpenAIProvider`, and `MockAIProvider` produce structured `QuickAnalysisReport` JSON (normalized with deterministic fallbacks). Whenever a `corrected_code` candidate is generated (or edited and re-evaluated via `/re-evaluate-fix`), the backend executes it separately inside the sandbox rather than blindly trusting LLM output.
+4. **Independent Quick Scoring (`QuickScoringEngine`) & History (`QuickEvaluation`)**: Computes an independent 100-point rubric (`40` Correctness & Reliability, `25` Code Quality & Readability, `20` Efficiency, `15` Security & Best Practices), capping correctness below `40` when no `expected_output` is supplied and omitting scores on `Infrastructure Error`. Results are persisted in the `quick_evaluations` table.

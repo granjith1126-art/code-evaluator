@@ -9,6 +9,9 @@ import {
   DashboardStats,
   SystemConfigStatus,
   TestCase,
+  SupportedLanguage,
+  QuickEvaluation,
+  QuickEvaluationSummary,
 } from '../types';
 
 const API_BASE = '/api/v1';
@@ -157,4 +160,38 @@ export const api = {
 
   getDatasetExportUrl: (id: number, format: 'json' | 'jsonl' = 'jsonl') =>
     `${API_BASE}/datasets/${id}/export?format=${format}`,
+
+  // Quick Code Evaluation
+  getQuickLanguages: () =>
+    fetchJSON<{ languages: SupportedLanguage[] }>('/quick-evaluation/languages'),
+
+  runQuickEvaluation: (data: {
+    code: string;
+    language: string;
+    stdin_data?: string;
+    execution_args?: string[];
+    expected_output?: string | null;
+    provider?: string;
+  }) =>
+    fetchJSON<QuickEvaluation>('/quick-evaluation/evaluate', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  getQuickEvaluationHistory: (page: number = 1, page_size: number = 20) =>
+    fetchJSON<{ items: QuickEvaluationSummary[]; total: number; page: number; total_pages: number }>(
+      `/quick-evaluation/history?page=${page}&page_size=${page_size}`
+    ),
+
+  getQuickEvaluation: (id: number) =>
+    fetchJSON<QuickEvaluation>(`/quick-evaluation/${id}`),
+
+  reEvaluateQuickFix: (id: number, corrected_code?: string) =>
+    fetchJSON<QuickEvaluation>(`/quick-evaluation/${id}/re-evaluate-fix`, {
+      method: 'POST',
+      body: JSON.stringify({ corrected_code }),
+    }),
+
+  deleteQuickEvaluation: (id: number) =>
+    fetchJSON<void>(`/quick-evaluation/${id}`, { method: 'DELETE' }),
 };

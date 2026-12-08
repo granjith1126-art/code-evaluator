@@ -42,7 +42,11 @@ class SubprocessSandbox(BaseSandbox):
         test_cases: List[Dict[str, Any]],
         function_name: str = None,
         timeout_seconds: float = 5.0,
-        memory_limit_mb: int = 128
+        memory_limit_mb: int = 128,
+        quick_mode: bool = False,
+        stdin_data: str = "",
+        execution_args: List[str] = None,
+        expected_output: str = None,
     ) -> SandboxExecutionResult:
         if not self.is_available():
             return SandboxExecutionResult(
@@ -52,7 +56,8 @@ class SubprocessSandbox(BaseSandbox):
                 results=[],
                 error_category="RunnerNotFound",
                 error_message=f"Execution runner not found at {self.runner_path}",
-                sandbox_mode="subprocess"
+                sandbox_mode="subprocess",
+                exit_code=-1,
             )
 
         payload = {
@@ -60,6 +65,10 @@ class SubprocessSandbox(BaseSandbox):
             "function_name": function_name,
             "test_cases": test_cases,
             "max_output_bytes": self.max_output_bytes,
+            "quick_mode": quick_mode,
+            "stdin_data": stdin_data,
+            "execution_args": execution_args or [],
+            "expected_output": expected_output,
         }
 
         temp_dir = tempfile.mkdtemp(prefix="eval_subp_")
@@ -147,7 +156,8 @@ class SubprocessSandbox(BaseSandbox):
                     results=[],
                     error_category="TimeLimitExceeded",
                     error_message=f"Execution timed out after {timeout_seconds} seconds (infinite loop or algorithmic limit).",
-                    sandbox_mode="subprocess"
+                    sandbox_mode="subprocess",
+                    exit_code=124,
                 )
 
             if oom:
@@ -158,7 +168,8 @@ class SubprocessSandbox(BaseSandbox):
                     results=[],
                     error_category="MemoryLimitExceeded",
                     error_message=f"Process exceeded memory threshold of {memory_limit_mb} MB.",
-                    sandbox_mode="subprocess"
+                    sandbox_mode="subprocess",
+                    exit_code=137,
                 )
 
             if os.path.exists(result_file):
@@ -179,7 +190,10 @@ class SubprocessSandbox(BaseSandbox):
                         stderr=data.get("stderr", "") or "",
                         error_category=data.get("error_category"),
                         error_message=data.get("error_message"),
-                        sandbox_mode="subprocess"
+                        sandbox_mode="subprocess",
+                        exit_code=int(data.get("exit_code", 0 if data.get("status") == "Accepted" else 1)),
+                        error_line=data.get("error_line"),
+                        expected_output_matched=data.get("expected_output_matched"),
                     )
                 except Exception as e:
                     return SandboxExecutionResult(
@@ -203,7 +217,8 @@ class SubprocessSandbox(BaseSandbox):
                     error_category="ProcessAborted",
                     error_message=(stderr or "").strip() or f"Process failed with exit code {proc.returncode}",
                     stderr=(stderr or "")[:self.max_output_bytes],
-                    sandbox_mode="subprocess"
+                    sandbox_mode="subprocess",
+                    exit_code=proc.returncode or 1,
                 )
 
             # Fallback stdout JSON parse

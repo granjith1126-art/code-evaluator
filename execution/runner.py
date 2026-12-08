@@ -80,7 +80,135 @@ def compare_outputs(actual, expected_str, tolerance=1e-5):
     return False, actual_str
 
 
+def _extract_solution_line(exc_tb) -> int | None:
+    frames = traceback.extract_tb(exc_tb)
+    for frame in reversed(frames):
+        if frame.filename == "<solution>":
+            return frame.lineno
+    return None
+
+
+def execute_quick_payload(payload):
+    code = payload.get("code", "")
+    stdin_data = payload.get("stdin_data") or ""
+    execution_args = payload.get("execution_args") or []
+    expected_output = payload.get("expected_output")
+    max_output_bytes = int(payload.get("max_output_bytes", DEFAULT_MAX_OUTPUT_BYTES))
+
+    try:
+        compiled_ast = ast.parse(code, filename="<solution>")
+    except IndentationError as ie:
+        return {
+            "status": "Syntax Error",
+            "exit_code": 1,
+            "error_category": "IndentationError",
+            "error_message": f"IndentationError at line {ie.lineno}: {ie.msg}",
+            "error_line": ie.lineno,
+            "execution_time_ms": 0.0,
+            "results": [],
+            "stdout": "",
+            "stderr": f"IndentationError: {ie.msg} (line {ie.lineno})",
+        }
+    except SyntaxError as se:
+        return {
+            "status": "Syntax Error",
+            "exit_code": 1,
+            "error_category": "SyntaxError",
+            "error_message": f"SyntaxError at line {se.lineno}, col {se.offset}: {se.msg}",
+            "error_line": se.lineno,
+            "execution_time_ms": 0.0,
+            "results": [],
+            "stdout": "",
+            "stderr": f"SyntaxError: {se.msg} (line {se.lineno})",
+        }
+
+    compiled_code = compile(compiled_ast, filename="<solution>", mode="exec")
+    ns = {
+        "__name__": "__main__",
+        "__builtins__": __builtins__,
+    }
+
+    cap_stdout = io.StringIO()
+    cap_stderr = io.StringIO()
+    saved_stdin = sys.stdin
+    saved_argv = sys.argv
+    sys.stdin = io.StringIO(stdin_data)
+    sys.argv = ["solution.py", *[str(a) for a in execution_args]]
+
+    start = time.perf_counter()
+    try:
+        with contextlib.redirect_stdout(cap_stdout), contextlib.redirect_stderr(cap_stderr):
+            exec(compiled_code, ns)
+    except SystemExit as se_exit:
+        duration_ms = round((time.perf_counter() - start) * 1000.0, 2)
+        code_val = se_exit.code if isinstance(se_exit.code, int) else (0 if se_exit.code is None else 1)
+        out_str = truncate_text(cap_stdout.getvalue(), max_output_bytes)
+        err_str = truncate_text(cap_stderr.getvalue(), max_output_bytes)
+        if code_val != 0:
+            return {
+                "status": "Runtime Error",
+                "exit_code": code_val,
+                "error_category": "SystemExit",
+                "error_message": f"Program exited with status {code_val}",
+                "error_line": _extract_solution_line(se_exit.__traceback__),
+                "execution_time_ms": duration_ms,
+                "results": [],
+                "stdout": out_str,
+                "stderr": err_str,
+            }
+    except Exception as e:
+        duration_ms = round((time.perf_counter() - start) * 1000.0, 2)
+        err_line = _extract_solution_line(e.__traceback__)
+        tb = traceback.format_exc()
+        combined_err = cap_stderr.getvalue() + ("\n" if cap_stderr.getvalue() else "") + tb
+        return {
+            "status": "Runtime Error",
+            "exit_code": 1,
+            "error_category": type(e).__name__,
+            "error_message": str(e),
+            "error_line": err_line,
+            "execution_time_ms": duration_ms,
+            "results": [],
+            "stdout": truncate_text(cap_stdout.getvalue(), max_output_bytes),
+            "stderr": truncate_text(combined_err, max_output_bytes),
+        }
+    finally:
+        sys.stdin = saved_stdin
+        sys.argv = saved_argv
+
+    duration_ms = round((time.perf_counter() - start) * 1000.0, 2)
+    out_raw = cap_stdout.getvalue()
+    out_str = truncate_text(out_raw, max_output_bytes)
+    err_str = truncate_text(cap_stderr.getvalue(), max_output_bytes)
+
+    expected_matched = None
+    overall_status = "Accepted"
+    error_cat = None
+    error_msg = None
+    if expected_output is not None and expected_output != "":
+        expected_matched, _ = compare_outputs(out_raw.rstrip(), expected_output)
+        if not expected_matched:
+            overall_status = "Wrong Answer"
+            error_cat = "OutputMismatch"
+            error_msg = "Program output did not match the optional expected output."
+
+    return {
+        "status": overall_status,
+        "exit_code": 0,
+        "error_category": error_cat,
+        "error_message": error_msg,
+        "error_line": None,
+        "expected_output_matched": expected_matched,
+        "execution_time_ms": duration_ms,
+        "results": [],
+        "stdout": out_str,
+        "stderr": err_str,
+    }
+
+
 def execute_payload(payload):
+    if payload.get("quick_mode"):
+        return execute_quick_payload(payload)
     code = payload.get("code", "")
     function_name = payload.get("function_name")
     test_cases = payload.get("test_cases", [])

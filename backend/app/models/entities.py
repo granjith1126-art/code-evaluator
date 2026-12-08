@@ -255,3 +255,40 @@ class AuditEvent(Base):
     entity_id = Column(Integer, nullable=True)
     details_json = Column(JSON, default=dict, nullable=False)
     created_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+class QuickEvaluation(Base):
+    __tablename__ = "quick_evaluations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    language = Column(String(20), default="python", nullable=False)
+    code = Column(Text, nullable=False)
+    stdin_data = Column(Text, default="", nullable=False)
+    execution_args = Column(JSON, default=list, nullable=False)
+    expected_output = Column(Text, nullable=True)
+
+    status = Column(String(50), default="Completed", nullable=False)
+    syntax_status = Column(String(30), default="Valid", nullable=False)
+    runtime_status = Column(String(50), default="Accepted", nullable=False)
+    sandbox_mode = Column(String(50), default="subprocess", nullable=False)
+    isolation_level = Column(String(50), default="limited_subprocess", nullable=False)
+
+    static_analysis_json = Column(JSON, default=dict, nullable=False)
+    execution_result_json = Column(JSON, default=dict, nullable=False)
+    ai_analysis_json = Column(JSON, default=dict, nullable=False)
+    score_breakdown_json = Column(JSON, default=dict, nullable=False)
+
+    total_score = Column(Float, nullable=True)
+    confirmed_errors_count = Column(Integer, default=0, nullable=False)
+    warnings_count = Column(Integer, default=0, nullable=False)
+    potential_issues_count = Column(Integer, default=0, nullable=False)
+
+    corrected_code = Column(Text, nullable=True)
+    correction_explanations_json = Column(JSON, default=list, nullable=False)
+    correction_verified = Column(Boolean, default=False, nullable=False)
+    correction_verification_json = Column(JSON, default=dict, nullable=False)
+
+    provider = Column(String(50), default="mock", nullable=False)
+    model = Column(String(100), default="mock-evaluator-v1", nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)

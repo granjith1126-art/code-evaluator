@@ -11,6 +11,7 @@ import { ComparisonStudioPage } from './pages/ComparisonStudioPage';
 import { ReviewStudioPage } from './pages/ReviewStudioPage';
 import { DatasetPage } from './pages/DatasetPage';
 import { SystemStatusPage } from './pages/SystemStatusPage';
+import { QuickEvaluationPage } from './pages/QuickEvaluationPage';
 
 export const App: React.FC = () => {
   return (
@@ -29,6 +30,7 @@ export const App: React.FC = () => {
               <Routes>
                 <Route path="/" element={<DashboardPage />} />
                 <Route path="/problems" element={<ProblemLibraryPage />} />
+                <Route path="/quick-evaluation" element={<QuickEvaluationPage />} />
                 <Route path="/workspace" element={<WorkspacePage />} />
                 <Route path="/submissions/:id" element={<SubmissionDetailPage />} />
                 <Route path="/compare" element={<ComparisonStudioPage />} />

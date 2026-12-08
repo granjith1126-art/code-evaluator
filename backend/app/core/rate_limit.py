@@ -44,11 +44,14 @@ class RateLimiterMiddleware(BaseHTTPMiddleware):
         client_ip = request.client.host if request.client else "127.0.0.1"
         path = request.url.path
 
-        if request.method == "POST" and path.startswith("/api/v1/submissions"):
+        if request.method == "POST" and (
+            path.startswith("/api/v1/submissions")
+            or path.startswith("/api/v1/quick-evaluation")
+        ):
             if self._is_rate_limited(self.submission_requests, client_ip, self.submission_limit):
                 return JSONResponse(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    content={"detail": "Rate limit exceeded: maximum 30 submissions per minute. Please try again shortly."},
+                    content={"detail": "Rate limit exceeded: maximum 30 executions per minute. Please try again shortly."},
                 )
 
         if request.method == "POST" and path.startswith("/api/v1/evaluations"):

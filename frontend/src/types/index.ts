@@ -223,3 +223,157 @@ export interface SystemConfigStatus {
   sandbox_warning?: string | null;
   providers: ProviderStatus[];
 }
+
+export interface SupportedLanguage {
+  id: string;
+  name: string;
+  monaco_language: string;
+  file_extensions: string[];
+  static_analysis: boolean;
+  sandbox_execution: boolean;
+  ai_fix_verification: boolean;
+}
+
+export type QuickFindingSeverity =
+  | 'confirmed_error'
+  | 'warning'
+  | 'potential_issue'
+  | 'improvement_suggestion';
+
+export interface QuickFinding {
+  title: string;
+  severity: QuickFindingSeverity;
+  category: string;
+  line_number?: number | null;
+  code_snippet: string;
+  explanation: string;
+  why_it_happens: string;
+  recommended_correction: string;
+}
+
+export interface QuickImprovementSuggestion {
+  title: string;
+  category: string;
+  explanation: string;
+  example_code?: string | null;
+}
+
+export interface CorrectionExplanation {
+  original_line?: number | null;
+  corrected_section: string;
+  reason: string;
+}
+
+export interface QuickEvaluationSummary {
+  id: number;
+  language: string;
+  status: string;
+  syntax_status: string;
+  runtime_status: string;
+  sandbox_mode: string;
+  total_score?: number | null;
+  confirmed_errors_count: number;
+  warnings_count: number;
+  potential_issues_count: number;
+  correction_verified: boolean;
+  provider: string;
+  model: string;
+  code_preview: string;
+  created_at: string;
+}
+
+export interface QuickEvaluation {
+  id: number;
+  language: string;
+  code: string;
+  stdin_data: string;
+  execution_args: string[];
+  expected_output?: string | null;
+  status: string;
+  syntax_status: string;
+  runtime_status: string;
+  sandbox_mode: string;
+  isolation_level: string;
+  static_analysis_json: {
+    syntax_valid: boolean;
+    syntax_error?: string | null;
+    findings: QuickFinding[];
+    counts: Record<string, number>;
+    quality_metrics: {
+      score: number;
+      cyclomatic_complexity: number;
+      lines_of_code: number;
+      functions_found: number;
+      has_docstrings: boolean;
+      naming_conventions_followed: boolean;
+      feedback: string[];
+    };
+  };
+  execution_result_json: {
+    status: string;
+    exit_code: number;
+    execution_time_ms: number;
+    memory_usage_kb: number;
+    stdout: string;
+    stderr: string;
+    error_category?: string | null;
+    error_message?: string | null;
+    error_line?: number | null;
+    expected_output_matched?: boolean | null;
+    sandbox_mode: string;
+  };
+  ai_analysis_json: {
+    provider: string;
+    model: string;
+    intended_behavior: string;
+    overall_assessment: string;
+    fallback_notice?: string | null;
+    findings: QuickFinding[];
+    merged_findings: QuickFinding[];
+    code_quality_summary: {
+      readability: string;
+      maintainability: string;
+      complexity_notes: string;
+      naming_conventions: string;
+      structure: string;
+      performance: string;
+      security_notes: string;
+      ai_estimated_quality_score: number;
+    };
+    improvement_suggestions: QuickImprovementSuggestion[];
+    confidence: number;
+  };
+  score_breakdown_json: {
+    correctness_reliability?: number | null;
+    code_quality_readability?: number | null;
+    efficiency?: number | null;
+    security_best_practices?: number | null;
+    total_score?: number | null;
+    expected_output_checked: boolean;
+    score_breakdown_note: string;
+  };
+  total_score?: number | null;
+  confirmed_errors_count: number;
+  warnings_count: number;
+  potential_issues_count: number;
+  corrected_code?: string | null;
+  correction_explanations_json: CorrectionExplanation[];
+  correction_verified: boolean;
+  correction_verification_json: {
+    attempted?: boolean;
+    verified?: boolean;
+    reason?: string;
+    status?: string;
+    exit_code?: number;
+    stdout?: string;
+    stderr?: string;
+    execution_time_ms?: number;
+    memory_usage_kb?: number;
+    error_message?: string | null;
+    expected_output_matched?: boolean | null;
+    sandbox_mode?: string;
+  };
+  provider: string;
+  model: string;
+  created_at: string;
+}

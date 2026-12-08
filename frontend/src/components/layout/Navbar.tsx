@@ -11,6 +11,7 @@ import {
   Cpu,
   ShieldCheck,
   ShieldAlert,
+  Sparkles,
   Menu,
   X,
 } from 'lucide-react';
@@ -39,6 +40,7 @@ export const Navbar: React.FC = () => {
   const navLinks = [
     { to: '/', label: 'Dashboard', icon: BarChart3 },
     { to: '/problems', label: 'Problems', icon: BookOpen },
+    { to: '/quick-evaluation', label: 'Quick Evaluation', icon: Sparkles },
     { to: '/workspace', label: 'Workspace', icon: Play },
     { to: '/compare', label: 'Comparison', icon: GitCompare },
     { to: '/reviews', label: 'Reviews', icon: CheckSquare },
@@ -70,7 +72,7 @@ export const Navbar: React.FC = () => {
             </div>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-1" aria-label="Primary navigation">
+          <nav className="hidden xl:flex items-center gap-0.5" aria-label="Primary navigation">
             {navLinks.map((link) => {
               const Icon = link.icon;
               const isActive =
@@ -80,7 +82,7 @@ export const Navbar: React.FC = () => {
                 <Link
                   key={link.to}
                   to={link.to}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 focus-ring ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 focus-ring ${
                     isActive
                       ? 'bg-indigo-600/15 dark:bg-indigo-500/25 text-indigo-700 dark:text-white border border-indigo-500/40 dark:border-indigo-400/50 shadow-sm shadow-indigo-500/15'
                       : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/60'
@@ -133,7 +135,7 @@ export const Navbar: React.FC = () => {
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 focus-ring cursor-pointer"
+              className="xl:hidden p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 focus-ring cursor-pointer"
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
             >
@@ -143,7 +145,7 @@ export const Navbar: React.FC = () => {
         </div>
 
         {mobileMenuOpen && (
-          <div className="lg:hidden py-3 border-t border-[var(--border-glass)] space-y-1 animate-slide-up">
+          <div className="xl:hidden py-3 border-t border-[var(--border-glass)] space-y-1 animate-slide-up">
             {navLinks.map((link) => {
               const Icon = link.icon;
               const isActive =

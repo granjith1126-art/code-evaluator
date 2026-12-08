@@ -45,7 +45,11 @@ class DockerSandbox(BaseSandbox):
         test_cases: List[Dict[str, Any]],
         function_name: str = None,
         timeout_seconds: float = 5.0,
-        memory_limit_mb: int = 128
+        memory_limit_mb: int = 128,
+        quick_mode: bool = False,
+        stdin_data: str = "",
+        execution_args: List[str] = None,
+        expected_output: str = None,
     ) -> SandboxExecutionResult:
         if not self.is_available():
             return SandboxExecutionResult(
@@ -55,7 +59,8 @@ class DockerSandbox(BaseSandbox):
                 results=[],
                 error_category="DockerUnavailable",
                 error_message="Docker container isolation required but daemon is not reachable.",
-                sandbox_mode="docker"
+                sandbox_mode="docker",
+                exit_code=-1,
             )
 
         payload = {
@@ -63,6 +68,10 @@ class DockerSandbox(BaseSandbox):
             "function_name": function_name,
             "test_cases": test_cases,
             "max_output_bytes": self.max_output_bytes,
+            "quick_mode": quick_mode,
+            "stdin_data": stdin_data,
+            "execution_args": execution_args or [],
+            "expected_output": expected_output,
         }
 
         temp_dir = tempfile.mkdtemp(prefix="eval_docker_")
@@ -112,7 +121,8 @@ class DockerSandbox(BaseSandbox):
                         results=[],
                         error_category="MemoryLimitExceeded",
                         error_message=f"Process exceeded memory threshold of {memory_limit_mb} MB (SIGKILL 137).",
-                        sandbox_mode="docker"
+                        sandbox_mode="docker",
+                        exit_code=137,
                     )
                 return SandboxExecutionResult(
                     status="Infrastructure Error",
@@ -122,7 +132,8 @@ class DockerSandbox(BaseSandbox):
                     error_category="ContainerError",
                     error_message=f"Container execution failed with exit code {proc.returncode}: {(proc.stderr or '')[:500]}",
                     stderr=(proc.stderr or "")[:self.max_output_bytes],
-                    sandbox_mode="docker"
+                    sandbox_mode="docker",
+                    exit_code=proc.returncode,
                 )
 
             data = json.loads(proc.stdout)
@@ -135,7 +146,10 @@ class DockerSandbox(BaseSandbox):
                 stderr=data.get("stderr", ""),
                 error_category=data.get("error_category"),
                 error_message=data.get("error_message"),
-                sandbox_mode="docker"
+                sandbox_mode="docker",
+                exit_code=int(data.get("exit_code", 0 if data.get("status") == "Accepted" else 1)),
+                error_line=data.get("error_line"),
+                expected_output_matched=data.get("expected_output_matched"),
             )
         except subprocess.TimeoutExpired:
             return SandboxExecutionResult(
@@ -145,7 +159,8 @@ class DockerSandbox(BaseSandbox):
                 results=[],
                 error_category="TimeLimitExceeded",
                 error_message=f"Execution timed out after {timeout_seconds} seconds.",
-                sandbox_mode="docker"
+                sandbox_mode="docker",
+                exit_code=124,
             )
         except Exception as e:
             return SandboxExecutionResult(
@@ -155,7 +170,8 @@ class DockerSandbox(BaseSandbox):
                 results=[],
                 error_category=type(e).__name__,
                 error_message=str(e),
-                sandbox_mode="docker"
+                sandbox_mode="docker",
+                exit_code=-1,
             )
         finally:
             if os.path.exists(temp_dir):

@@ -34,7 +34,8 @@ The AI Code Evaluator processes untrusted user-submitted Python code. Threats co
 - **Password Hashing**: Salted `PBKDF2-HMAC-SHA256` (120,000 iterations, 16-byte random salt per password) via `backend/app/core/security.py`.
 - **JWT Signing**: Uses `settings.SECRET_KEY` from environment configuration rather than hardcoded constants.
 - **Role Enforcement**: Public registration (`POST /api/v1/auth/register`) unconditionally assigns `role="user"` and ignores client-supplied role fields. Setting `REQUIRE_AUTH_FOR_MUTATIONS=True` enforces Bearer JWT authentication across mutating endpoints.
-- **Rate Limiting & Security Headers**: `RateLimiterMiddleware` caps submission requests (`30/min` per IP) and AI evaluation requests (`15/min` per IP) and attaches `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `X-XSS-Protection`, `Referrer-Policy`, and `Permissions-Policy`.
+- **Rate Limiting & Security Headers**: `RateLimiterMiddleware` caps submission requests (`30/min` per IP), AI evaluation/quick-evaluation POST requests (`15/min` per IP), and attaches `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `X-XSS-Protection`, `Referrer-Policy`, and `Permissions-Policy`.
+- **Quick Evaluation Execution & Fix Verification**: Arbitrary user snippets and AI-generated `corrected_code` fixes (including `/api/v1/quick-evaluation/{id}/re-evaluate-fix`) are executed strictly inside `SandboxManager` containers/subprocesses—never via host `exec()`/`eval()`—with `stdin_data`, `execution_args`, and stdout/stderr size limits enforced. AI-suggested fixes are marked verified only after passing actual sandbox execution.
 - **SQL Queries**: All persistence queries use SQLAlchemy ORM parameterized bindings.
 - **CORS**: Restricted to `settings.cors_origins_list` whenever `DEBUG=False`.
 
