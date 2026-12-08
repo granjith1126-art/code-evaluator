@@ -31,7 +31,7 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
   return (
     <GlassPanel className={`p-3 flex flex-col md:flex-row gap-3 items-stretch md:items-center ${className}`}>
       <div className="relative flex-1">
-        <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+        <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 dark:text-slate-300 pointer-events-none" />
         <input
           type="text"
           value={search}
@@ -43,7 +43,7 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
         {search && (
           <button
             onClick={() => onSearchChange('')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 dark:text-slate-300 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
             aria-label="Clear search"
           >
             <X className="w-4 h-4" />
@@ -53,7 +53,7 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
 
       {filters.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <Filter className="w-4 h-4 text-slate-400 hidden sm:inline" />
+          <Filter className="w-4 h-4 text-slate-600 dark:text-slate-300 hidden sm:inline" />
           {filters.map((filter) => (
             <select
               key={filter.id}

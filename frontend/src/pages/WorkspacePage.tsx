@@ -149,7 +149,7 @@ export const WorkspacePage: React.FC = () => {
           <button
             onClick={handleResetCode}
             disabled={!selectedProblem}
-            className="p-2 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 rounded-xl hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer disabled:opacity-40"
+            className="p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 rounded-xl hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer disabled:opacity-40"
             title="Reset code template"
             aria-label="Reset code template"
           >
@@ -183,7 +183,7 @@ export const WorkspacePage: React.FC = () => {
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 lg:overflow-hidden">
         <div className="lg:col-span-5 glass-panel border-b lg:border-b-0 lg:border-r border-[var(--border-glass)] overflow-y-auto p-6 space-y-6">
           {loadingProblem ? (
-            <div className="text-sm text-slate-500">Loading problem workspace...</div>
+            <div className="text-sm text-slate-600 dark:text-slate-300">Loading problem workspace...</div>
           ) : selectedProblem ? (
             <>
               <div>
@@ -208,7 +208,7 @@ export const WorkspacePage: React.FC = () => {
 
               {selectedProblem.function_signature && (
                 <div>
-                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                  <h4 className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-2">
                     Target Signature
                   </h4>
                   <pre className="p-3 bg-slate-900/90 text-cyan-300 border border-[var(--border-glass)] rounded-xl font-mono text-xs overflow-x-auto">
@@ -219,23 +219,23 @@ export const WorkspacePage: React.FC = () => {
 
               {selectedProblem.test_cases && selectedProblem.test_cases.filter((t) => !t.is_hidden).length > 0 && (
                 <div className="space-y-3">
-                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <h4 className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                     Public Examples
                   </h4>
                   {selectedProblem.test_cases
                     .filter((t) => !t.is_hidden)
                     .map((tc, idx) => (
                       <div key={idx} className="glass-panel p-3.5 rounded-xl text-xs space-y-1.5 border border-[var(--border-glass)]">
-                        <div className="flex items-center justify-between text-slate-500">
+                        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
                           <span className="font-semibold text-indigo-600 dark:text-indigo-400">Example {idx + 1}</span>
                           {tc.explanation && <span className="italic">{tc.explanation}</span>}
                         </div>
                         <div className="font-mono text-slate-800 dark:text-slate-200 break-all">
-                          <span className="text-slate-500">Input: </span>
+                          <span className="text-slate-600 dark:text-slate-300">Input: </span>
                           {tc.input_data}
                         </div>
                         <div className="font-mono text-slate-800 dark:text-slate-200 break-all">
-                          <span className="text-slate-500">Output: </span>
+                          <span className="text-slate-600 dark:text-slate-300">Output: </span>
                           {tc.expected_output}
                         </div>
                       </div>
@@ -245,7 +245,7 @@ export const WorkspacePage: React.FC = () => {
 
               {selectedProblem.constraints && (
                 <div>
-                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Constraints</h4>
+                  <h4 className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">Constraints</h4>
                   <p className="text-xs text-slate-600 dark:text-slate-300 font-mono glass-panel p-2.5 rounded-xl border border-[var(--border-glass)]">
                     {selectedProblem.constraints}
                   </p>
@@ -254,7 +254,7 @@ export const WorkspacePage: React.FC = () => {
             </>
           ) : (
             <div className="text-center py-12 space-y-3">
-              <p className="text-sm text-slate-500">No coding problems found in the database.</p>
+              <p className="text-sm text-slate-600 dark:text-slate-300">No coding problems found in the database.</p>
               <Link to="/problems" className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
                 Create a Problem in Library
               </Link>
@@ -361,14 +361,14 @@ export const WorkspacePage: React.FC = () => {
                             >
                               <span className={`w-2 h-2 rounded-full ${tr.passed ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                               <span>Case {idx + 1}</span>
-                              {tr.is_hidden && <span className="text-[10px] text-slate-400">(hidden)</span>}
+                              {tr.is_hidden && <span className="text-[10px] text-slate-600 dark:text-slate-300">(hidden)</span>}
                             </button>
                           ))}
                         </div>
 
                         {lastSubmission.test_results[activeTestCaseIndex] && (
                           <div className="glass-panel p-3.5 rounded-xl space-y-2 text-xs font-mono">
-                            <div className="flex items-center justify-between text-slate-500">
+                            <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
                               <span>
                                 Status:{' '}
                                 <strong className={lastSubmission.test_results[activeTestCaseIndex].passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
@@ -381,13 +381,13 @@ export const WorkspacePage: React.FC = () => {
                             {!lastSubmission.test_results[activeTestCaseIndex].is_hidden ? (
                               <>
                                 <div>
-                                  <span className="text-slate-500 block mb-0.5">Expected Output:</span>
+                                  <span className="text-slate-600 dark:text-slate-300 block mb-0.5">Expected Output:</span>
                                   <div className="p-2 bg-slate-100/80 dark:bg-slate-900/80 border border-[var(--border-glass)] rounded-lg text-slate-900 dark:text-slate-200">
                                     {lastSubmission.test_results[activeTestCaseIndex].expected_output}
                                   </div>
                                 </div>
                                 <div>
-                                  <span className="text-slate-500 block mb-0.5">Actual Output:</span>
+                                  <span className="text-slate-600 dark:text-slate-300 block mb-0.5">Actual Output:</span>
                                   <div
                                     className={`p-2 bg-slate-100/80 dark:bg-slate-900/80 border rounded-lg ${
                                       lastSubmission.test_results[activeTestCaseIndex].passed
@@ -400,7 +400,7 @@ export const WorkspacePage: React.FC = () => {
                                 </div>
                               </>
                             ) : (
-                              <div className="text-slate-500 italic">
+                              <div className="text-slate-600 dark:text-slate-300 italic">
                                 Hidden test inputs and outputs are masked to protect evaluation integrity.
                               </div>
                             )}
@@ -426,7 +426,7 @@ export const WorkspacePage: React.FC = () => {
                   <div className="space-y-2 font-mono text-xs">
                     {lastSubmission.stdout && (
                       <div>
-                        <span className="text-slate-500 font-semibold block mb-1">Standard Output:</span>
+                        <span className="text-slate-600 dark:text-slate-300 font-semibold block mb-1">Standard Output:</span>
                         <pre className="p-3 bg-slate-900/90 border border-[var(--border-glass)] rounded-xl text-slate-100 overflow-x-auto whitespace-pre-wrap">
                           {lastSubmission.stdout}
                         </pre>
@@ -441,12 +441,12 @@ export const WorkspacePage: React.FC = () => {
                       </div>
                     )}
                     {!lastSubmission.stdout && !lastSubmission.stderr && (
-                      <p className="text-slate-400 italic">No console output generated by this execution.</p>
+                      <p className="text-slate-600 dark:text-slate-300 italic">No console output generated by this execution.</p>
                     )}
                   </div>
                 )
               ) : (
-                <div className="h-full flex flex-col items-center justify-center text-slate-400 text-xs">
+                <div className="h-full flex flex-col items-center justify-center text-slate-600 dark:text-slate-300 text-xs">
                   <Play className="w-8 h-8 mb-2 opacity-30 text-indigo-500" />
                   <span>Click "Run Public Tests" or "Submit Solution" to trigger deterministic execution.</span>
                 </div>

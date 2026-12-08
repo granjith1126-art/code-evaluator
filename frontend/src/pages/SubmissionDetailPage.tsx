@@ -113,7 +113,7 @@ export const SubmissionDetailPage: React.FC = () => {
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Workspace</span>
         </Link>
-        <div className="flex items-center gap-2 text-xs font-mono text-slate-500">
+        <div className="flex items-center gap-2 text-xs font-mono text-slate-600 dark:text-slate-300">
           <span>Submission ID: #{submission.id}</span>
           <span>•</span>
           <span>{new Date(submission.created_at).toLocaleString()}</span>
@@ -146,17 +146,17 @@ export const SubmissionDetailPage: React.FC = () => {
 
           <div className="flex items-center gap-6 border-t md:border-t-0 md:border-l border-slate-200/60 dark:border-slate-800 pt-4 md:pt-0 md:pl-8">
             <div>
-              <span className="text-xs text-slate-500 block font-medium">Authoritative Score</span>
+              <span className="text-xs text-slate-600 dark:text-slate-300 block font-medium">Authoritative Score</span>
               <span className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-cyan-500 font-mono">
                 {submission.total_score}
               </span>
-              <span className="text-slate-400 text-xs font-bold"> / 100</span>
+              <span className="text-slate-600 dark:text-slate-300 text-xs font-bold"> / 100</span>
             </div>
 
             <div>
-              <span className="text-xs text-slate-500 block font-medium">Runtime</span>
+              <span className="text-xs text-slate-600 dark:text-slate-300 block font-medium">Runtime</span>
               <span className="text-2xl font-bold font-mono text-slate-900 dark:text-slate-100">{submission.execution_time_ms}</span>
-              <span className="text-slate-400 text-xs"> ms</span>
+              <span className="text-slate-600 dark:text-slate-300 text-xs"> ms</span>
             </div>
           </div>
         </div>
@@ -211,7 +211,7 @@ export const SubmissionDetailPage: React.FC = () => {
               <Code className="w-4 h-4 text-indigo-500" />
               Submitted Python Solution
             </h3>
-            <span className="text-xs font-mono text-slate-500">{submission.code.split('\n').length} lines</span>
+            <span className="text-xs font-mono text-slate-600 dark:text-slate-300">{submission.code.split('\n').length} lines</span>
           </div>
 
           <div className="h-96 border border-[var(--border-glass)] rounded-xl overflow-hidden">
@@ -261,16 +261,16 @@ export const SubmissionDetailPage: React.FC = () => {
                           </span>
                         )}
                       </span>
-                      <span className="text-slate-500 text-[11px]">{tr.execution_time_ms} ms</span>
+                      <span className="text-slate-600 dark:text-slate-300 text-[11px]">{tr.execution_time_ms} ms</span>
                     </div>
 
                     {!tr.is_hidden ? (
                       <div className="space-y-1 text-slate-600 dark:text-slate-400 text-[11px]">
-                        <div><span className="text-slate-400">Expected: </span>{tr.expected_output}</div>
-                        <div><span className="text-slate-400">Actual: </span>{tr.actual_output}</div>
+                        <div><span className="text-slate-600 dark:text-slate-300">Expected: </span>{tr.expected_output}</div>
+                        <div><span className="text-slate-600 dark:text-slate-300">Actual: </span>{tr.actual_output}</div>
                       </div>
                     ) : (
-                      <div className="text-[11px] text-slate-500 italic">
+                      <div className="text-[11px] text-slate-600 dark:text-slate-300 italic">
                         Hidden test input/output protected by evaluation security policy.
                       </div>
                     )}
@@ -346,7 +346,7 @@ export const SubmissionDetailPage: React.FC = () => {
 
         {aiEvaluation ? (
           <div className="space-y-6">
-            <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-slate-500 glass-panel p-3 rounded-xl border border-[var(--border-glass)]">
+            <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-slate-600 dark:text-slate-300 glass-panel p-3 rounded-xl border border-[var(--border-glass)]">
               <span>Actual Provider: <strong className="text-slate-900 dark:text-white uppercase">{aiEvaluation.provider}</strong></span>
               <span>•</span>
               <span>Model: <strong className="text-slate-900 dark:text-white">{aiEvaluation.model}</strong></span>
@@ -355,7 +355,7 @@ export const SubmissionDetailPage: React.FC = () => {
             </div>
 
             <div>
-              <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+              <h4 className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-2">
                 Executive Assessment
               </h4>
               <p className="text-sm text-slate-800 dark:text-slate-200 glass-panel p-4 rounded-xl border border-[var(--border-glass)] leading-relaxed">
@@ -365,30 +365,30 @@ export const SubmissionDetailPage: React.FC = () => {
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <GlassCard className="p-3 text-center">
-                <span className="text-[11px] text-slate-500 block">Readability</span>
+                <span className="text-[11px] text-slate-600 dark:text-slate-300 block">Readability</span>
                 <span className="text-xl font-bold font-mono text-indigo-600 dark:text-indigo-400">{aiEvaluation.readability_score}</span>
-                <span className="text-slate-400 text-xs">/100</span>
+                <span className="text-slate-600 dark:text-slate-300 text-xs">/100</span>
               </GlassCard>
               <GlassCard className="p-3 text-center">
-                <span className="text-[11px] text-slate-500 block">Maintainability</span>
+                <span className="text-[11px] text-slate-600 dark:text-slate-300 block">Maintainability</span>
                 <span className="text-xl font-bold font-mono text-cyan-600 dark:text-cyan-400">{aiEvaluation.maintainability_score}</span>
-                <span className="text-slate-400 text-xs">/100</span>
+                <span className="text-slate-600 dark:text-slate-300 text-xs">/100</span>
               </GlassCard>
               <GlassCard className="p-3 text-center">
-                <span className="text-[11px] text-slate-500 block">Security & Safety</span>
+                <span className="text-[11px] text-slate-600 dark:text-slate-300 block">Security & Safety</span>
                 <span className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400">{aiEvaluation.security_score}</span>
-                <span className="text-slate-400 text-xs">/100</span>
+                <span className="text-slate-600 dark:text-slate-300 text-xs">/100</span>
               </GlassCard>
               <GlassCard className="p-3 text-center">
-                <span className="text-[11px] text-slate-500 block">Instruction Adherence</span>
+                <span className="text-[11px] text-slate-600 dark:text-slate-300 block">Instruction Adherence</span>
                 <span className="text-xl font-bold font-mono text-amber-600 dark:text-amber-400">{aiEvaluation.instruction_following_score}</span>
-                <span className="text-slate-400 text-xs">/100</span>
+                <span className="text-slate-600 dark:text-slate-300 text-xs">/100</span>
               </GlassCard>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-3">
-                <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <h4 className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                   <Bug className="w-3.5 h-3.5 text-rose-500" />
                   Identified Bugs & Anomalies
                 </h4>
@@ -408,14 +408,14 @@ export const SubmissionDetailPage: React.FC = () => {
                     ))}
                   </div>
                 ) : (
-                  <GlassPanel className="p-4 text-slate-500 text-xs text-center">
+                  <GlassPanel className="p-4 text-slate-600 dark:text-slate-300 text-xs text-center">
                     No critical bugs or logic defects identified by AI analysis.
                   </GlassPanel>
                 )}
               </div>
 
               <div className="space-y-3">
-                <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <h4 className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                   <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
                   Optimization Opportunities
                 </h4>
@@ -427,14 +427,14 @@ export const SubmissionDetailPage: React.FC = () => {
                           {opt.category.replace('_', ' ')}
                         </div>
                         <div className="text-slate-700 dark:text-slate-300">
-                          <strong className="text-slate-500">Proposed: </strong>{opt.improved_state}
+                          <strong className="text-slate-600 dark:text-slate-300">Proposed: </strong>{opt.improved_state}
                         </div>
-                        <div className="text-slate-500 italic text-[11px]">{opt.rationale}</div>
+                        <div className="text-slate-600 dark:text-slate-300 italic text-[11px]">{opt.rationale}</div>
                       </GlassPanel>
                     ))}
                   </div>
                 ) : (
-                  <GlassPanel className="p-4 text-slate-500 text-xs text-center">
+                  <GlassPanel className="p-4 text-slate-600 dark:text-slate-300 text-xs text-center">
                     No performance optimizations necessary.
                   </GlassPanel>
                 )}
@@ -442,7 +442,7 @@ export const SubmissionDetailPage: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="text-center py-8 text-slate-500 text-sm">
+          <div className="text-center py-8 text-slate-600 dark:text-slate-300 text-sm">
             <Sparkles className="w-8 h-8 mx-auto mb-2 opacity-30 text-amber-500" />
             <p>Click "Run AI Evaluation" to generate automated LLM review, defect diagnostics, and optimization reports.</p>
           </div>

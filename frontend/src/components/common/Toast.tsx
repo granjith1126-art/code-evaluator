@@ -59,7 +59,7 @@ export const Toast: React.FC<ToastProps> = ({ toast, onClose }) => {
       </div>
       <button
         onClick={() => onClose(toast.id)}
-        className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1 cursor-pointer"
+        className="text-slate-600 dark:text-slate-300 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1 cursor-pointer"
         aria-label="Dismiss notification"
       >
         <X className="w-4 h-4" />

@@ -223,7 +223,7 @@ export const ComparisonStudioPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-slate-600 dark:text-slate-300">
             {submissions.length < 2
               ? 'Submit at least 2 solutions in Workspace for this problem to compare distinct variants.'
               : `${submissions.length} submissions available for pairwise comparison.`}
@@ -255,7 +255,7 @@ export const ComparisonStudioPage: React.FC = () => {
               <div className="flex items-center gap-2 text-xs font-mono">
                 <StatusBadge status={subA.status} size="sm" />
                 <span className="font-semibold text-slate-700 dark:text-slate-300">{subA.total_score} pts</span>
-                <span className="text-slate-400">{subA.execution_time_ms} ms</span>
+                <span className="text-slate-600 dark:text-slate-300">{subA.execution_time_ms} ms</span>
               </div>
             )}
           </div>
@@ -288,7 +288,7 @@ export const ComparisonStudioPage: React.FC = () => {
               <div className="flex items-center gap-2 text-xs font-mono">
                 <StatusBadge status={subB.status} size="sm" />
                 <span className="font-semibold text-slate-700 dark:text-slate-300">{subB.total_score} pts</span>
-                <span className="text-slate-400">{subB.execution_time_ms} ms</span>
+                <span className="text-slate-600 dark:text-slate-300">{subB.execution_time_ms} ms</span>
               </div>
             )}
           </div>
@@ -320,7 +320,7 @@ export const ComparisonStudioPage: React.FC = () => {
                 <Trophy className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-xs text-slate-500 uppercase font-semibold">
+                <span className="text-xs text-slate-600 dark:text-slate-300 uppercase font-semibold">
                   Comparison #{comparison.id} • Submission #{comparison.submission_a_id} vs #{comparison.submission_b_id}
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
@@ -329,7 +329,7 @@ export const ComparisonStudioPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="text-xs font-mono text-slate-500 text-left sm:text-right">
+            <div className="text-xs font-mono text-slate-600 dark:text-slate-300 text-left sm:text-right">
               <div>Evaluated with: <strong className="text-slate-900 dark:text-white">{comparison.provider.toUpperCase()} ({comparison.model})</strong></div>
               <div>Confidence: <strong className="text-emerald-600 dark:text-emerald-400">{Math.round(comparison.confidence * 100)}%</strong></div>
             </div>
@@ -355,7 +355,7 @@ export const ComparisonStudioPage: React.FC = () => {
           </div>
 
           <div>
-            <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Written Justification</h4>
+            <h4 className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-2">Written Justification</h4>
             <div className="p-4 glass-panel rounded-xl text-sm text-slate-800 dark:text-slate-200 leading-relaxed border border-[var(--border-glass)]">
               {comparison.written_justification}
             </div>
@@ -449,7 +449,7 @@ export const ComparisonStudioPage: React.FC = () => {
                     AI: {c.preferred_solution}
                   </span>
                 </div>
-                <div className="mt-1 text-slate-500 flex items-center justify-between">
+                <div className="mt-1 text-slate-600 dark:text-slate-300 flex items-center justify-between">
                   <span>{c.provider.toUpperCase()}</span>
                   {c.human_override_preferred && (
                     <span className="text-indigo-600 dark:text-indigo-400 font-semibold">

@@ -250,7 +250,7 @@ export const ReviewStudioPage: React.FC = () => {
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-between">
               <span>Candidate Solution #{selectedSubId ?? '—'}</span>
               {currentSubmission && (
-                <span className="text-xs font-mono text-slate-500">
+                <span className="text-xs font-mono text-slate-600 dark:text-slate-300">
                   Pass Rate: {currentSubmission.pass_rate}% ({currentSubmission.tests_passed}/{currentSubmission.tests_total})
                 </span>
               )}
@@ -277,7 +277,7 @@ export const ReviewStudioPage: React.FC = () => {
           {aiEval && (
             <GlassPanel className="p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                   AI Model Assessment ({aiEval.provider.toUpperCase()} {aiEval.model})
                 </h4>
@@ -300,19 +300,19 @@ export const ReviewStudioPage: React.FC = () => {
 
               <div className="grid grid-cols-4 gap-2 text-center text-xs">
                 <GlassCard className="p-2">
-                  <span className="text-[10px] text-slate-500 block">AI Correct</span>
+                  <span className="text-[10px] text-slate-600 dark:text-slate-300 block">AI Correct</span>
                   <span className="font-bold text-slate-900 dark:text-white font-mono">{aiEval.correctness_score}</span>
                 </GlassCard>
                 <GlassCard className="p-2">
-                  <span className="text-[10px] text-slate-500 block">AI Effic.</span>
+                  <span className="text-[10px] text-slate-600 dark:text-slate-300 block">AI Effic.</span>
                   <span className="font-bold text-slate-900 dark:text-white font-mono">{aiEval.efficiency_score}</span>
                 </GlassCard>
                 <GlassCard className="p-2">
-                  <span className="text-[10px] text-slate-500 block">AI Read.</span>
+                  <span className="text-[10px] text-slate-600 dark:text-slate-300 block">AI Read.</span>
                   <span className="font-bold text-slate-900 dark:text-white font-mono">{aiEval.readability_score}</span>
                 </GlassCard>
                 <GlassCard className="p-2">
-                  <span className="text-[10px] text-slate-500 block">AI Sec.</span>
+                  <span className="text-[10px] text-slate-600 dark:text-slate-300 block">AI Sec.</span>
                   <span className="font-bold text-slate-900 dark:text-white font-mono">{aiEval.security_score}</span>
                 </GlassCard>
               </div>
@@ -321,19 +321,19 @@ export const ReviewStudioPage: React.FC = () => {
 
           {existingReview?.history && existingReview.history.length > 0 && (
             <GlassPanel className="p-5 space-y-3">
-              <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+              <h4 className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                 <History className="w-3.5 h-3.5 text-indigo-500" />
                 Revision Audit History ({existingReview.history.length})
               </h4>
               <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                 {existingReview.history.map((h) => (
                   <div key={h.id} className="glass-panel p-3 rounded-xl border border-[var(--border-glass)] text-xs space-y-1">
-                    <div className="flex items-center justify-between text-slate-500 font-mono text-[11px]">
+                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-mono text-[11px]">
                       <span>Revision #{h.id}</span>
                       <span>{new Date(h.created_at).toLocaleString()}</span>
                     </div>
                     <p className="text-slate-800 dark:text-slate-200 font-medium">{h.change_reason}</p>
-                    <p className="text-slate-500 font-mono text-[11px]">
+                    <p className="text-slate-600 dark:text-slate-300 font-mono text-[11px]">
                       Correctness: {h.previous_state?.correctness_score} {'->'} {h.new_state?.correctness_score} | Efficiency: {h.previous_state?.efficiency_score} {'->'} {h.new_state?.efficiency_score}
                     </p>
                   </div>
@@ -446,7 +446,7 @@ export const ReviewStudioPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                 Failure Category Label
               </label>
               <select
@@ -466,7 +466,7 @@ export const ReviewStudioPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                 Human-Authored Rationale (Minimum 10 characters)
               </label>
               <textarea

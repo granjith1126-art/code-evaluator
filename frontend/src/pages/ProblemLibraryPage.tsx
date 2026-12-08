@@ -292,7 +292,7 @@ export const ProblemLibraryPage: React.FC = () => {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => openEditModal(p)}
-                    className="text-slate-400 hover:text-indigo-500 p-1.5 rounded-lg hover:bg-indigo-500/10 transition-colors cursor-pointer"
+                    className="text-slate-600 dark:text-slate-300 hover:text-indigo-500 p-1.5 rounded-lg hover:bg-indigo-500/10 transition-colors cursor-pointer"
                     title="Edit problem"
                     aria-label={`Edit ${p.title}`}
                   >
@@ -300,7 +300,7 @@ export const ProblemLibraryPage: React.FC = () => {
                   </button>
                   <button
                     onClick={() => handleDelete(p.id, p.title)}
-                    className="text-slate-400 hover:text-rose-500 p-1.5 rounded-lg hover:bg-rose-500/10 transition-colors cursor-pointer"
+                    className="text-slate-600 dark:text-slate-300 hover:text-rose-500 p-1.5 rounded-lg hover:bg-rose-500/10 transition-colors cursor-pointer"
                     title="Delete problem"
                     aria-label={`Delete ${p.title}`}
                   >
@@ -323,7 +323,7 @@ export const ProblemLibraryPage: React.FC = () => {
         <GlassPanel className="text-center py-20">
           <Layers className="w-12 h-12 mx-auto text-slate-400 dark:text-slate-600 mb-3" />
           <h3 className="text-base font-semibold text-slate-800 dark:text-slate-200">No problems found</h3>
-          <p className="text-xs text-slate-500 mt-1">Try adjusting your search criteria or create a new problem.</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">Try adjusting your search criteria or create a new problem.</p>
         </GlassPanel>
       )}
 
@@ -336,7 +336,7 @@ export const ProblemLibraryPage: React.FC = () => {
               </h2>
               <button
                 onClick={() => setShowModal(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg cursor-pointer"
+                className="text-slate-600 dark:text-slate-300 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -475,7 +475,7 @@ export const ProblemLibraryPage: React.FC = () => {
                 </div>
 
                 {editingProblem && !replaceTestCases ? (
-                  <p className="text-xs text-slate-500 italic">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 italic">
                     Existing public and hidden test suites will be preserved unchanged. Check "Replace existing test cases" to overwrite them.
                   </p>
                 ) : (

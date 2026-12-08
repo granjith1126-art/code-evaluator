@@ -92,7 +92,7 @@ export const SystemStatusPage: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <GlassCard className="p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
             <span>Core API Backend</span>
             <Server className="w-4 h-4 text-emerald-500" />
           </div>
@@ -102,11 +102,11 @@ export const SystemStatusPage: React.FC = () => {
               {health?.status || 'Online'}
             </span>
           </div>
-          <p className="text-xs text-slate-500 font-mono">Uptime: {health?.uptime_seconds || 0} seconds</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300 font-mono">Uptime: {health?.uptime_seconds || 0} seconds</p>
         </GlassCard>
 
         <GlassCard className="p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
             <span>Execution Sandbox</span>
             {config?.docker_available ? (
               <ShieldCheck className="w-4 h-4 text-indigo-500" />
@@ -120,13 +120,13 @@ export const SystemStatusPage: React.FC = () => {
               {config?.sandbox_mode || 'Auto'}
             </span>
           </div>
-          <p className="text-xs text-slate-500 font-mono">
+          <p className="text-xs text-slate-600 dark:text-slate-300 font-mono">
             Isolation: {config?.isolation_level || 'Checking...'}
           </p>
         </GlassCard>
 
         <GlassCard className="p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
             <span>Database Storage</span>
             <Database className="w-4 h-4 text-cyan-500" />
           </div>
@@ -136,7 +136,7 @@ export const SystemStatusPage: React.FC = () => {
               {config?.database_type || 'SQLite'}
             </span>
           </div>
-          <p className="text-xs text-slate-500 font-mono">Environment: {config?.app_env || 'Development'}</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300 font-mono">Environment: {config?.app_env || 'Development'}</p>
         </GlassCard>
       </div>
 
@@ -148,7 +148,7 @@ export const SystemStatusPage: React.FC = () => {
               Loaded from environment variables only (API keys strictly masked)
             </p>
           </div>
-          <Lock className="w-4 h-4 text-slate-400" />
+          <Lock className="w-4 h-4 text-slate-600 dark:text-slate-300" />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

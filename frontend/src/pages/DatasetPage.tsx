@@ -143,7 +143,7 @@ export const DatasetPage: React.FC = () => {
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
             Generated Datasets ({datasets.length})
           </h3>
-          <span className="text-xs font-mono text-slate-500">JSON & JSONL Schemas v1.0.0</span>
+          <span className="text-xs font-mono text-slate-600 dark:text-slate-300">JSON & JSONL Schemas v1.0.0</span>
         </div>
 
         {loading ? (
@@ -166,7 +166,7 @@ export const DatasetPage: React.FC = () => {
                   <tr key={d.id} className="hover:bg-slate-200/30 dark:hover:bg-slate-800/40 transition-colors">
                     <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-white">
                       <div>{d.name}</div>
-                      {d.description && <div className="text-xs text-slate-500 font-normal">{d.description}</div>}
+                      {d.description && <div className="text-xs text-slate-600 dark:text-slate-300 font-normal">{d.description}</div>}
                     </td>
                     <td className="py-3.5 px-4 font-mono text-xs text-indigo-600 dark:text-indigo-400 font-semibold">
                       v{d.version}
@@ -174,14 +174,14 @@ export const DatasetPage: React.FC = () => {
                     <td className="py-3.5 px-4 font-mono text-slate-700 dark:text-slate-300 font-semibold">
                       {d.record_count} items
                     </td>
-                    <td className="py-3.5 px-4 text-xs font-mono text-slate-500">
+                    <td className="py-3.5 px-4 text-xs font-mono text-slate-600 dark:text-slate-300">
                       {d.metadata_json && Object.keys(d.metadata_json).length > 0 ? (
                         JSON.stringify(d.metadata_json)
                       ) : (
-                        <span className="text-slate-400">All submissions</span>
+                        <span className="text-slate-600 dark:text-slate-300">All submissions</span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-slate-500 font-mono">
+                    <td className="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-300 font-mono">
                       {new Date(d.created_at).toLocaleDateString()}
                     </td>
                     <td className="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
@@ -213,7 +213,7 @@ export const DatasetPage: React.FC = () => {
 
                       <button
                         onClick={() => void handleDeleteDataset(d.id, d.name)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer align-middle"
+                        className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer align-middle"
                         aria-label={`Delete dataset ${d.name}`}
                         title="Delete dataset"
                       >
@@ -246,7 +246,7 @@ export const DatasetPage: React.FC = () => {
               </div>
               <button
                 onClick={() => setSelectedPreview(null)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg cursor-pointer"
+                className="text-slate-600 dark:text-slate-300 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -255,7 +255,7 @@ export const DatasetPage: React.FC = () => {
 
             <div className="flex-1 overflow-y-auto space-y-4 pr-1 text-xs">
               <div>
-                <span className="text-slate-500 font-semibold block mb-1">Standard Export Schema Fields:</span>
+                <span className="text-slate-600 dark:text-slate-300 font-semibold block mb-1">Standard Export Schema Fields:</span>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedPreview.data.schema_fields.map((field: string, idx: number) => (
                     <span key={idx} className="px-2 py-0.5 rounded-md glass-panel text-indigo-700 dark:text-indigo-300 font-mono text-[11px] border border-indigo-500/20">
@@ -268,7 +268,7 @@ export const DatasetPage: React.FC = () => {
               {selectedPreview.data.sample_records.length > 0 ? (
                 <>
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-semibold">
+                    <span className="text-slate-600 dark:text-slate-300 font-semibold">
                       Sample Record {selectedPreview.sampleIndex + 1} of {selectedPreview.data.sample_records.length} (SHA-256 Provenance):
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -292,7 +292,7 @@ export const DatasetPage: React.FC = () => {
                   </pre>
                 </>
               ) : (
-                <GlassPanel className="p-6 text-center text-slate-500">
+                <GlassPanel className="p-6 text-center text-slate-600 dark:text-slate-300">
                   This dataset snapshot matched 0 submissions based on its filter criteria. Exports will produce a valid empty JSON array (`[]`) or empty JSONL file.
                 </GlassPanel>
               )}
@@ -317,7 +317,7 @@ export const DatasetPage: React.FC = () => {
               <h3 className="text-base font-bold text-slate-900 dark:text-white">Generate Structured Dataset</h3>
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg cursor-pointer"
+                className="text-slate-600 dark:text-slate-300 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />

@@ -1,36 +1,37 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
     --bg-base: #f8fafc;
-    --bg-surface: rgba(255, 255, 255, 0.75);
-    --bg-surface-hover: rgba(255, 255, 255, 0.9);
-    --bg-elevated: rgba(255, 255, 255, 0.85);
-    --border-glass: rgba(226, 232, 240, 0.8);
-    --border-glass-glow: rgba(99, 102, 241, 0.4);
+    --bg-surface: rgba(255, 255, 255, 0.82);
+    --bg-surface-hover: rgba(255, 255, 255, 0.94);
+    --bg-elevated: rgba(255, 255, 255, 0.92);
+    --border-glass: rgba(203, 213, 225, 0.85);
+    --border-glass-glow: rgba(99, 102, 241, 0.45);
     --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #94a3b8;
-    --accent-primary: #6366f1;
-    --accent-secondary: #06b6d4;
-    --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+    --text-secondary: #334155;
+    --text-muted: #475569;
+    --accent-primary: #4f46e5;
+    --accent-secondary: #0891b2;
+    --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.08);
     --glow-shadow: 0 0 20px -5px rgba(99, 102, 241, 0.25);
   }
 
   .dark {
     --bg-base: #080d1a;
-    --bg-surface: rgba(15, 23, 42, 0.65);
-    --bg-surface-hover: rgba(30, 41, 59, 0.75);
-    --bg-elevated: rgba(15, 23, 42, 0.85);
-    --border-glass: rgba(51, 65, 85, 0.6);
-    --border-glass-glow: rgba(129, 140, 248, 0.5);
+    --bg-surface: rgba(15, 23, 42, 0.72);
+    --bg-surface-hover: rgba(30, 41, 59, 0.82);
+    --bg-elevated: rgba(15, 23, 42, 0.88);
+    --border-glass: rgba(71, 85, 105, 0.55);
+    --border-glass-glow: rgba(129, 140, 248, 0.55);
     --text-primary: #f8fafc;
-    --text-secondary: #cbd5e1;
-    --text-muted: #64748b;
+    --text-secondary: #e2e8f0;
+    --text-muted: #94a3b8;
     --accent-primary: #818cf8;
     --accent-secondary: #38bdf8;
-    --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-    --glow-shadow: 0 0 25px -5px rgba(99, 102, 241, 0.3);
+    --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+    --glow-shadow: 0 0 25px -5px rgba(99, 102, 241, 0.35);
   }
 }
 
